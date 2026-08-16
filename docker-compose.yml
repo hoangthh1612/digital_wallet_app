@@ -1,0 +1,281 @@
+networks:
+  ewallet-net:
+    driver: bridge
+
+volumes:
+  user-db-data:
+  wallet-db-data:
+  transaction-db-data:
+  redis-data:
+  payment-db-data:
+#  notification-db-data:
+#  audit-db-data:
+
+services:
+  # ---------------------------------------------------------------------
+  # Zookeeper + Kafka
+  # ---------------------------------------------------------------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks: [ewallet-net]
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.0
+    container_name: kafka
+    depends_on: [zookeeper]
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:29092,PLAINTEXT_HOST://0.0.0.0:9092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks: [ewallet-net]
+
+  # ---------------------------------------------------------------------
+  # Kafka Connect (with Debezium Postgres connector) - drives the
+  # transactional outbox -> Kafka topic publishing
+  # ---------------------------------------------------------------------
+  kafka-connect:
+    image: debezium/connect:2.6
+    container_name: kafka-connect
+    ports:
+      - "8085:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: ewallet-connect-cluster
+      CONFIG_STORAGE_TOPIC: connect_configs
+      OFFSET_STORAGE_TOPIC: connect_offsets
+      STATUS_STORAGE_TOPIC: connect_statuses
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+    networks: [ewallet-net]
+
+  # ---------------------------------------------------------------------
+  # Redis - idempotency de-dup cache + wallet balance read cache
+  # ---------------------------------------------------------------------
+  redis:
+    image: redis:7.2-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks: [ewallet-net]
+
+  # ---------------------------------------------------------------------
+  # PostgreSQL - one logical DB per service (wal_level=logical for CDC)
+  # ---------------------------------------------------------------------
+  user-db:
+    image: debezium/postgres:16
+    container_name: user-db
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: user_svc
+      POSTGRES_PASSWORD: user_pwd
+    ports:
+      - "5433:5432"
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+      - ./services/init-scripts/user-db-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks: [ewallet-net]
+
+  wallet-db:
+    image: debezium/postgres:16
+    container_name: wallet-db
+    environment:
+      POSTGRES_DB: wallet_db
+      POSTGRES_USER: wallet_svc
+      POSTGRES_PASSWORD: wallet_pwd
+    ports:
+      - "5434:5432"
+    volumes:
+      - wallet-db-data:/var/lib/postgresql/data
+      - ./services/init-scripts/wallet-db-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks: [ewallet-net]
+
+  transaction-db:
+    image: debezium/postgres:16
+    container_name: transaction-db
+    environment:
+      POSTGRES_DB: transaction_db
+      POSTGRES_USER: txn_svc
+      POSTGRES_PASSWORD: txn_pwd
+    ports:
+      - "5435:5432"
+    volumes:
+      - transaction-db-data:/var/lib/postgresql/data
+      - ./services/init-scripts/transaction-db-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks: [ewallet-net]
+
+  # ---------------------------------------------------------------------
+  # Application services
+  # ---------------------------------------------------------------------
+  user-service:
+    build: ./services/user-service
+    container_name: user-service
+    depends_on: [user-db]
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/user_db
+      SPRING_DATASOURCE_USERNAME: user_svc
+      SPRING_DATASOURCE_PASSWORD: user_pwd
+    networks: [ewallet-net]
+
+  wallet-service:
+    build: ./services/wallet-service
+    container_name: wallet-service
+    depends_on: [wallet-db, kafka, redis]
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://wallet-db:5432/wallet_db
+      SPRING_DATASOURCE_USERNAME: wallet_svc
+      SPRING_DATASOURCE_PASSWORD: wallet_pwd
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_REDIS_HOST: redis
+      USER_SERVICE_BASE_URL: http://user-service:8081
+    networks: [ewallet-net]
+
+  transaction-service:
+    build: ./services/transaction-service
+    container_name: transaction-service
+    depends_on: [transaction-db, kafka, redis]
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://transaction-db:5432/transaction_db
+      SPRING_DATASOURCE_USERNAME: txn_svc
+      SPRING_DATASOURCE_PASSWORD: txn_pwd
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_REDIS_HOST: redis
+    networks: [ewallet-net]
+
+  # ---------------------------------------------------------------------
+  # Service discovery, config, gateway and new services
+  # ---------------------------------------------------------------------
+#  eureka-server:
+#    build: ./services/eureka-server
+#    container_name: eureka-server
+#    ports:
+#      - "8761:8761"
+#    networks: [ewallet-net]
+#
+#  config-server:
+#    build: ./services/config-server
+#    container_name: config-server
+#    ports:
+#      - "8888:8888"
+#    depends_on: [eureka-server]
+#    networks: [ewallet-net]
+#
+#  api-gateway:
+#    build: ./services/api-gateway
+#    container_name: api-gateway
+#    depends_on: [config-server, eureka-server]
+#    ports:
+#      - "8080:8080"
+#    networks: [ewallet-net]
+
+#  auth-service:
+#    build: ./services/auth-service
+#    container_name: auth-service
+#    depends_on: [user-db]
+#    ports:
+#      - "8099:8099"
+#    environment:
+#      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/user_db
+#      SPRING_DATASOURCE_USERNAME: user_svc
+#      SPRING_DATASOURCE_PASSWORD: user_pwd
+#    networks: [ewallet-net]
+
+  payment-db:
+    image: debezium/postgres:16
+    container_name: payment-db
+    environment:
+      POSTGRES_DB: payment_db
+      POSTGRES_USER: payment_svc
+      POSTGRES_PASSWORD: payment_pwd
+    ports:
+      - "5436:5432"
+    volumes:
+      - payment-db-data:/var/lib/postgresql/data
+      - ./services/init-scripts/payment-db-init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks: [ewallet-net]
+
+  payment-service:
+    build: ./services/payment-service
+    container_name: payment-service
+    depends_on: [kafka, payment-db, redis]
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://payment-db:5432/payment_db
+      SPRING_DATASOURCE_USERNAME: payment_svc
+      SPRING_DATASOURCE_PASSWORD: payment_pwd
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_REDIS_HOST: redis
+    networks: [ewallet-net]
+
+#  notification-db:
+#    image: debezium/postgres:16
+#    container_name: notification-db
+#    environment:
+#      POSTGRES_DB: notification_db
+#      POSTGRES_USER: notification_svc
+#      POSTGRES_PASSWORD: notification_pwd
+#    ports:
+#      - "5437:5432"
+#    volumes:
+#      - notification-db-data:/var/lib/postgresql/data
+#    networks: [ewallet-net]
+#
+#  notification-service:
+#    build: ./services/notification-service
+#    container_name: notification-service
+#    depends_on: [kafka, notification-db]
+#    ports:
+#      - "8085:8085"
+#    environment:
+#      SPRING_DATASOURCE_URL: jdbc:postgresql://notification-db:5432/notification_db
+#      SPRING_DATASOURCE_USERNAME: notification_svc
+#      SPRING_DATASOURCE_PASSWORD: notification_pwd
+#      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+#    networks: [ewallet-net]
+
+#  audit-db:
+#    image: debezium/postgres:16
+#    container_name: audit-db
+#    environment:
+#      POSTGRES_DB: audit_db
+#      POSTGRES_USER: audit_svc
+#      POSTGRES_PASSWORD: audit_pwd
+#    ports:
+#      - "5438:5432"
+#    volumes:
+#      - audit-db-data:/var/lib/postgresql/data
+#    networks: [ewallet-net]
+
+#  audit-service:
+#    build: ./services/audit-service
+#    container_name: audit-service
+#    depends_on: [kafka, audit-db]
+#    ports:
+#      - "8086:8086"
+#    environment:
+#      SPRING_DATASOURCE_URL: jdbc:postgresql://audit-db:5432/audit_db
+#      SPRING_DATASOURCE_USERNAME: audit_svc
+#      SPRING_DATASOURCE_PASSWORD: audit_pwd
+#      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+#    networks: [ewallet-net]

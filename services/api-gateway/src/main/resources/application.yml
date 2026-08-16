@@ -1,0 +1,72 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka
+
+# Enable discovery-based routing (automatic routes for registered services)
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/users/**
+        - id: wallet-service
+          uri: lb://wallet-service
+          predicates:
+            - Path=/wallet/**
+        - id: transaction-service
+          uri: lb://transaction-service
+          predicates:
+            - Path=/transactions/**
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/payments/**
+        - id: notification-service
+          uri: lb://notification-service
+          predicates:
+            - Path=/notifications/**
+      default-filters:
+        - name: StripPrefix
+          args:
+            parts: 1
+      # Per-route rate limiting using RedisRateLimiter
+      # Key resolver bean defined in GatewayConfig as 'userKeyResolver'
+      global-filters:
+        - name: RequestRateLimiter
+          args:
+            redis-rate-limiter.replenishRate: 10
+            redis-rate-limiter.burstCapacity: 20
+            key-resolver: "#{@userKeyResolver}"
+
+spring:
+  redis:
+    host: redis
+    port: 6379
+
+# Tracing / Zipkin
+spring:
+  sleuth:
+    sampler:
+      probability: 0.1
+spring:
+  zipkin:
+    base-url: http://zipkin:9411
+    enabled: false

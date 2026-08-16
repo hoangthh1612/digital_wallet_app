@@ -1,0 +1,53 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: wallet-service
+  threads:
+    virtual:
+      enabled: true   # Java 21: web requests + @KafkaListener containers run on virtual threads
+  datasource:
+    url: jdbc:postgresql://localhost:5434/wallet_db
+    username: wallet_svc
+    password: wallet_pwd
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: wallet-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "com.ewallet.wallet.core.event"
+        spring.json.use.type.headers: "false"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+# topics this service listens to / publishes to (via outbox -> Debezium)
+ewallet:
+  kafka:
+    topic-transaction-events: transaction.events
+    topic-wallet-events: wallet.events
+
+user-service:
+  base-url: http://localhost:8081
+
+logging:
+  level:
+    com.ewallet.wallet: DEBUG
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka

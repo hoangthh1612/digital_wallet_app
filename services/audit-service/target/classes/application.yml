@@ -1,0 +1,8 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: audit-service
+
+# configure kafka/bootstrap servers via config-server

@@ -1,0 +1,8 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: notification-service
+
+# configure kafka/bootstrap servers via config-server

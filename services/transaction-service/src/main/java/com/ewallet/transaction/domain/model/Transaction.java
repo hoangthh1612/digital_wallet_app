@@ -1,0 +1,120 @@
+package com.ewallet.transaction.domain.model;
+
+import com.ewallet.transaction.domain.event.TransactionCompensated;
+import com.ewallet.transaction.domain.event.TransactionCompleted;
+import com.ewallet.transaction.domain.event.TransactionFailed;
+import com.ewallet.transaction.domain.event.TransactionStarted;
+
+import java.time.Instant;
+
+/**
+ * The SAGA Aggregate Root: owns the transfer's state machine and is the
+ * single place its transition rules are enforced. Every method either
+ * fully applies a transition (mutating state + raising the
+ * corresponding domain event) or throws - there is no way to observe
+ * the aggregate in a state its own invariants disallow.
+ *
+ *   STARTED --(markSourceDebited)--> SOURCE_DEBITED --(markCompleted)--> COMPLETED
+ *      |                                  |
+ *      (markFailed)                       (markCompensating)
+ *      v                                  v
+ *    FAILED                         COMPENSATING --(markCompensated)--> COMPENSATED
+ */
+public class Transaction extends AggregateRoot<TransactionId> {
+
+    private final TransactionId id;
+    private final WalletId fromWalletId;
+    private final WalletId toWalletId;
+    private final Money amount;
+    private TransactionStatus status;
+    private String failureReason;
+    private Instant createdAt;
+    private Instant updatedAt;
+
+    private Transaction(TransactionId id, WalletId fromWalletId, WalletId toWalletId, Money amount,
+                         TransactionStatus status, String failureReason, Instant createdAt, Instant updatedAt) {
+        this.id = id;
+        this.fromWalletId = fromWalletId;
+        this.toWalletId = toWalletId;
+        this.amount = amount;
+        this.status = status;
+        this.failureReason = failureReason;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+    }
+
+    /**
+     * Factory method: opens a new transfer SAGA. The aggregate generates
+     * its own identity up front (rather than waiting for the database)
+     * so the TransactionStarted domain event, raised right here, can
+     * always carry a valid transactionId.
+     */
+    public static Transaction start(WalletId fromWalletId, WalletId toWalletId, Money amount) {
+        if (fromWalletId.equals(toWalletId)) {
+            throw new IllegalArgumentException("Cannot transfer to the same wallet");
+        }
+        TransactionId id = TransactionId.generate();
+        Transaction t = new Transaction(id, fromWalletId, toWalletId, amount, TransactionStatus.STARTED, null, null, null);
+        t.raise(new TransactionStarted(id.value(), fromWalletId.value(), toWalletId.value(), amount.amount(), amount.currency()));
+        return t;
+    }
+
+    /** Reconstitution from persistence - used only by the repository adapter. */
+    public static Transaction reconstitute(TransactionId id, WalletId fromWalletId, WalletId toWalletId, Money amount,
+                                            TransactionStatus status, String failureReason,
+                                            Instant createdAt, Instant updatedAt) {
+        return new Transaction(id, fromWalletId, toWalletId, amount, status, failureReason, createdAt, updatedAt);
+    }
+
+    // ---- SAGA state transitions (domain invariants) ----
+
+    public void markSourceDebited() {
+        requireStatus(TransactionStatus.STARTED);
+        this.status = TransactionStatus.SOURCE_DEBITED;
+    }
+
+    public void markFailed(String reason) {
+        requireStatus(TransactionStatus.STARTED);
+        this.status = TransactionStatus.FAILED;
+        this.failureReason = reason;
+        raise(new TransactionFailed(id.value(), reason));
+    }
+
+    public void markCompleted() {
+        requireStatus(TransactionStatus.SOURCE_DEBITED);
+        this.status = TransactionStatus.COMPLETED;
+        raise(new TransactionCompleted(id.value()));
+    }
+
+    public void markCompensating(String reason) {
+        requireStatus(TransactionStatus.SOURCE_DEBITED);
+        this.status = TransactionStatus.COMPENSATING;
+        this.failureReason = reason;
+    }
+
+    public void markCompensated() {
+        requireStatus(TransactionStatus.COMPENSATING);
+        this.status = TransactionStatus.COMPENSATED;
+        raise(new TransactionCompensated(id.value()));
+    }
+
+    private void requireStatus(TransactionStatus expected) {
+        if (this.status != expected) {
+            throw new IllegalStateException(
+                    "Invalid SAGA transition: transaction " + id + " is " + status + ", expected " + expected);
+        }
+    }
+
+    @Override
+    public TransactionId getId() { return id; }
+
+    public WalletId getFromWalletId() { return fromWalletId; }
+    public WalletId getToWalletId() { return toWalletId; }
+    public Money getAmount() { return amount; }
+    public TransactionStatus getStatus() { return status; }
+    public String getFailureReason() { return failureReason; }
+    public Instant getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+}

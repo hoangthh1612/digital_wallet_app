@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="Encoding">
+    <file url="file://$PROJECT_DIR$/common/common-core/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-grpc/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-messaging/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/common/common-security/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/audit-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/auth-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/notification-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/payment-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/transaction-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/user-service/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/services/wallet-service/src/main/java" charset="UTF-8" />
+  </component>
+</project>

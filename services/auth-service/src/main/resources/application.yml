@@ -1,0 +1,14 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: auth-service
+
+datasource:
+  # configure DB in config-server or locally
+security:
+  jwt:
+    # Use a sufficiently long secret in production. For demo, small fixed value.
+    secret: verysecretkeythatshouldbechangedinprod
+    expiration-ms: 3600000

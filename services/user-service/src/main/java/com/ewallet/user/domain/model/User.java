@@ -17,16 +17,20 @@ public class User extends AggregateRoot<UserId> {
     private final Email email;
     private String phoneNumber;
     private UserStatus status;
+    private String username;
+    private KycStatus kycStatus;
     private Instant createdAt;
     private Instant updatedAt;
 
-    private User(UserId id, String fullName, Email email, String phoneNumber,
-                  UserStatus status, Instant createdAt, Instant updatedAt) {
+    private User(UserId id, String fullName, Email email, String phoneNumber, String username,
+                  UserStatus status, KycStatus kycStatus, Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.fullName = fullName;
         this.email = email;
         this.phoneNumber = phoneNumber;
+        this.username = username;
         this.status = status;
+        this.kycStatus = kycStatus;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -36,21 +40,21 @@ public class User extends AggregateRoot<UserId> {
      * The aggregate generates its own identity up front so the event
      * can carry a valid id immediately (see UserId.generate()).
      */
-    public static User register(String fullName, String email, String phoneNumber) {
+    public static User register(String fullName, String email, String phoneNumber, String username) {
         if (fullName == null || fullName.isBlank()) {
             throw new IllegalArgumentException("fullName must not be blank");
         }
         UserId id = UserId.generate();
         Email validatedEmail = Email.of(email);
-        User user = new User(id, fullName, validatedEmail, phoneNumber, UserStatus.ACTIVE, null, null);
+        User user = new User(id, fullName, validatedEmail, phoneNumber, username, UserStatus.ACTIVE, KycStatus.PENDING, null, null);
         user.raise(new UserRegistered(id.value(), validatedEmail.value()));
         return user;
     }
 
     /** Reconstitution from persistence - used only by the repository adapter. */
-    public static User reconstitute(UserId id, String fullName, Email email, String phoneNumber,
+    public static User reconstitute(UserId id, String fullName, Email email, String phoneNumber, String username, KycStatus kycStatus,
                                      UserStatus status, Instant createdAt, Instant updatedAt) {
-        return new User(id, fullName, email, phoneNumber, status, createdAt, updatedAt);
+        return new User(id, fullName, email, phoneNumber, username, status, kycStatus,  createdAt, updatedAt);
     }
 
     public boolean isActive() {
@@ -68,4 +72,8 @@ public class User extends AggregateRoot<UserId> {
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+    public String getUsername() { return username; }
+    public KycStatus getKycStatus() { return kycStatus; }
+    public void setKycStatus(KycStatus kycStatus) { this.kycStatus = kycStatus; }
+    public void setUsername(String username) { this.username = username; }
 }

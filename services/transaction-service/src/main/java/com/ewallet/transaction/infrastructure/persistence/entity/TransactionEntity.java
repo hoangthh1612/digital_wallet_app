@@ -1,13 +1,10 @@
 package com.ewallet.transaction.infrastructure.persistence.entity;
 
-import io.hypersistence.utils.hibernate.type.json.JsonBinaryType;
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.Type;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
 
 @Entity
@@ -31,12 +28,13 @@ public class TransactionEntity {
     @Column(name = "from_user_id")
     private UUID fromUserId;
 
-    @Column(name = "from_user_id")
+    @Column(name = "to_user_id")
     private UUID toUserId;
 
     @Column(name = "type", nullable = false, length = 30)
     private String type;
 
+    @Column(nullable = false)
     private String status;
 
     @Column(name = "amount", nullable = false, precision = 20, scale = 4)
@@ -51,10 +49,15 @@ public class TransactionEntity {
     @Column(name = "idempotency_key", length = 100, unique = true)
     private String idempotencyKey;
 
+    @Column(name = "failure_reason")
+    private String failureReason;
 
-    @Type(JsonBinaryType.class)
-    @Column(name = "metadata", columnDefinition = "jsonb")
-    private Map<String, Object> metadata;
+    @Column(name = "initiator_user_id")
+    private UUID initiatorUserId;
+
+//    @Type(JsonBinaryType.class)
+//    @Column(name = "metadata", columnDefinition = "jsonb")
+//    private Map<String, Object> metadata;
 
     private Instant createdAt;
     private Instant updatedAt;

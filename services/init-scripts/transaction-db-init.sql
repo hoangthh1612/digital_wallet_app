@@ -1,21 +1,8 @@
--- CREATE TABLE IF NOT EXISTS transactions (
---     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
---     from_wallet_id      UUID            NOT NULL,
---     to_wallet_id        UUID            NOT NULL,
---     amount              NUMERIC(20,2)   NOT NULL,
---     currency            VARCHAR(8)      NOT NULL DEFAULT 'VND',
---     status              VARCHAR(32)     NOT NULL DEFAULT 'STARTED',
---     -- STARTED -> SOURCE_DEBITED -> COMPLETED
---     --                          \-> COMPENSATING -> COMPENSATED (= FAILED)
---     -- STARTED -> FAILED (source debit rejected up front)
---     failure_reason      VARCHAR(512),
---     created_at          TIMESTAMPTZ     NOT NULL DEFAULT now(),
---     updated_at          TIMESTAMPTZ     NOT NULL DEFAULT now()
--- );
+
 -- transactions
 CREATE TABLE IF NOT EXISTS transactions (
       id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-      type            VARCHAR(30) NOT NULL,          -- P2P, SELF, REQUEST, ...
+      type            VARCHAR(30) NOT NULL,          -- Deposit, Transfer, Withdraw, SELF, REQUEST, ...
       status          VARCHAR(20) NOT NULL,          -- PENDING, RESERVED, COMPLETED, FAILED, CANCELLED
       amount          NUMERIC(20,4) NOT NULL,
       currency        VARCHAR(3) NOT NULL,
@@ -25,7 +12,9 @@ CREATE TABLE IF NOT EXISTS transactions (
       to_user_id      UUID,
       description     TEXT,
       idempotency_key VARCHAR(100) UNIQUE,
-      metadata        JSONB,
+      failure_reason  VARCHAR(255),
+--       metadata        JSONB,
+      initiator_user_id      UUID,
       created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       completed_at    TIMESTAMPTZ
@@ -48,8 +37,8 @@ CREATE INDEX idx_transactions_to_user ON transactions(to_user_id, created_at DES
 CREATE INDEX idx_transactions_status ON transactions(status);
 CREATE TABLE IF NOT EXISTS outbox_event (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    aggregatetype   VARCHAR(255) NOT NULL,   -- "transaction"
-    aggregateid     VARCHAR(255) NOT NULL,   -- transactionId
+    aggregate_type   VARCHAR(255) NOT NULL,   -- "transaction"
+    aggregate_id     VARCHAR(255) NOT NULL,   -- transactionId
     type            VARCHAR(255) NOT NULL,   -- e.g. "TransferRequested"
     payload         JSONB        NOT NULL,
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()

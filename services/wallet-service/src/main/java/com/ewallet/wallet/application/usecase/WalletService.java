@@ -35,6 +35,7 @@ public class WalletService implements CreateWalletUseCase, GetWalletUseCase, Top
 
     @Override
     public Wallet createWallet(UUID userId, String currency) {
+        if(currency.isBlank()) currency = "VND";
         Wallet wallet = Wallet.open(UserId.of(userId), currency);
         return walletRepository.save(wallet);
     }

@@ -2,6 +2,7 @@
 <project version="4">
   <component name="CompilerConfiguration">
     <annotationProcessing>
+      <profile default="true" name="Default" enabled="true" />
       <profile name="Maven default annotation processors profile" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
@@ -20,6 +21,7 @@
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
+      <module name="demo" target="21" />
       <module name="payment-service" target="21" />
     </bytecodeTargetLevel>
   </component>
@@ -32,6 +34,7 @@
       <module name="common-grpc" options="-parameters" />
       <module name="common-messaging" options="-parameters" />
       <module name="common-security" options="-parameters" />
+      <module name="demo" options="-parameters" />
       <module name="notification-service" options="-parameters" />
       <module name="payment-service" options="-parameters" />
       <module name="transaction-service" options="-parameters" />

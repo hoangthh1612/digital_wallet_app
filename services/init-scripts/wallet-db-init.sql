@@ -14,25 +14,27 @@
 
 -- wallets
 CREATE TABLE IF NOT EXISTS wallets (
-     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-     user_id         UUID NOT NULL,                 -- reference to User Service
-     wallet_type     VARCHAR(20) NOT NULL DEFAULT 'MAIN', -- MAIN, SAVINGS, BUSINESS
-     status          VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE, FROZEN, CLOSED
-     currency        VARCHAR(3) NOT NULL,           -- ISO 4217 (USD, VND, ...)
-     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+     id                     UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+     user_id                UUID NOT NULL,                 -- reference to User Service
+     wallet_type            VARCHAR(20) NOT NULL DEFAULT 'MAIN', -- MAIN, SAVINGS, BUSINESS
+     status                 VARCHAR(20) NOT NULL DEFAULT 'ACTIVE', -- ACTIVE, FROZEN, CLOSED
+     available_balance      NUMERIC(20,4) NOT NULL DEFAULT 0 CHECK (available_balance >= 0),
+     currency               VARCHAR(3) NOT NULL,           -- ISO 4217 (USD, VND, ...)
+     version                BIGINT          NOT NULL DEFAULT 0,   -- optimistic locking
+     created_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+     updated_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
      UNIQUE(user_id, wallet_type, currency)
 );
 CREATE INDEX IF NOT EXISTS idx_wallets_user_id ON wallets(user_id);
 
 -- balances (separate for better concurrency control)
-CREATE TABLE IF NOT EXISTS balances (
-      wallet_id       UUID PRIMARY KEY REFERENCES wallets(id),
-      available       NUMERIC(20,4) NOT NULL DEFAULT 0 CHECK (available >= 0),
-      held            NUMERIC(20,4) NOT NULL DEFAULT 0 CHECK (held >= 0),  -- reserved for pending transfers
-      version         BIGINT NOT NULL DEFAULT 0,     -- optimistic locking
-      updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+-- CREATE TABLE IF NOT EXISTS balances (
+--       wallet_id       UUID PRIMARY KEY REFERENCES wallets(id),
+--       available       NUMERIC(20,4) NOT NULL DEFAULT 0 CHECK (available >= 0),
+--       held            NUMERIC(20,4) NOT NULL DEFAULT 0 CHECK (held >= 0),  -- reserved for pending transfers
+--       version         BIGINT NOT NULL DEFAULT 0,     -- optimistic locking
+--       updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- );
 
 -- balance_reservations (for Saga)
 CREATE TABLE IF NOT EXISTS balance_reservations (
@@ -63,8 +65,8 @@ CREATE TABLE IF NOT EXISTS balance_ledger (
 -- routes it to a Kafka topic named "<route.by.field>.events".
 CREATE TABLE IF NOT EXISTS outbox_event (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    aggregatetype   VARCHAR(255) NOT NULL,   -- e.g. "wallet"
-    aggregateid     VARCHAR(255) NOT NULL,   -- transactionId (saga correlation id)
+    aggregate_type   VARCHAR(255) NOT NULL,   -- e.g. "wallet"
+    aggregate_id     VARCHAR(255) NOT NULL,   -- transactionId (saga correlation id)
     type            VARCHAR(255) NOT NULL,   -- e.g. "SourceDebited"
     payload         JSONB        NOT NULL,
     created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()

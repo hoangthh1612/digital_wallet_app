@@ -1,13 +1,9 @@
 package com.ewallet.transaction.infrastructure.persistence.adapter;
 
-import com.ewallet.transaction.infrastructure.persistence.entity.TransactionJpaEntity;
-import com.ewallet.transaction.infrastructure.persistence.repository.TransactionJpaRepository;
-import com.ewallet.transaction.domain.model.Money;
-import com.ewallet.transaction.domain.model.Transaction;
-import com.ewallet.transaction.domain.model.TransactionId;
-import com.ewallet.transaction.domain.model.TransactionStatus;
-import com.ewallet.transaction.domain.model.WalletId;
+import com.ewallet.transaction.domain.model.*;
 import com.ewallet.transaction.domain.repository.TransactionRepository;
+import com.ewallet.transaction.infrastructure.persistence.entity.TransactionEntity;
+import com.ewallet.transaction.infrastructure.persistence.repository.TransactionJpaRepository;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
@@ -29,8 +25,8 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
 
     @Override
     public Transaction save(Transaction transaction) {
-        TransactionJpaEntity entity = toEntity(transaction);
-        TransactionJpaEntity saved = jpaRepository.save(entity);
+        TransactionEntity entity = toEntity(transaction);
+        TransactionEntity saved = jpaRepository.save(entity);
         return toDomain(saved);
     }
 
@@ -44,25 +40,32 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
         return jpaRepository.findByIdForUpdate(id.value()).map(this::toDomain);
     }
 
-    private TransactionJpaEntity toEntity(Transaction t) {
-        TransactionJpaEntity e = new TransactionJpaEntity();
+    private TransactionEntity toEntity(Transaction t) {
+        TransactionEntity e = new TransactionEntity();
         e.setId(t.getId().value());
         e.setFromWalletId(t.getFromWalletId().value());
         e.setToWalletId(t.getToWalletId().value());
         e.setAmount(t.getAmount().amount());
         e.setCurrency(t.getAmount().currency());
         e.setStatus(t.getStatus().name());
+        e.setType(t.getType().name());
         e.setFailureReason(t.getFailureReason());
+        e.setIdempotencyKey(t.getIdempotencyKey());
+        e.setCreatedAt(t.getCreatedAt());
+//        e.setUpdatedAt(t.getUpdatedAt());
         return e;
     }
 
-    private Transaction toDomain(TransactionJpaEntity e) {
+    private Transaction toDomain(TransactionEntity e) {
         return Transaction.reconstitute(
                 TransactionId.of(e.getId()),
                 WalletId.of(e.getFromWalletId()),
                 WalletId.of(e.getToWalletId()),
                 Money.of(e.getAmount(), e.getCurrency()),
                 TransactionStatus.valueOf(e.getStatus()),
+                TransactionType.valueOf(e.getType()),
+                e.getIdempotencyKey(),
                 e.getFailureReason(), e.getCreatedAt(), e.getUpdatedAt());
+
     }
 }

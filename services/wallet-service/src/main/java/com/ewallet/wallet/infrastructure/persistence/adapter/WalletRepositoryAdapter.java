@@ -1,7 +1,7 @@
 package com.ewallet.wallet.infrastructure.persistence.adapter;
 
 import com.ewallet.wallet.infrastructure.persistence.entity.WalletEntity;
-import com.ewallet.wallet.infrastructure.persistence.entity.WalletJpaEntity;
+import com.ewallet.wallet.infrastructure.persistence.entity.WalletEntity;
 import com.ewallet.wallet.infrastructure.persistence.repository.WalletJpaRepository;
 import com.ewallet.wallet.infrastructure.redis.WalletBalanceCache;
 import com.ewallet.wallet.domain.model.Money;
@@ -47,11 +47,11 @@ public class WalletRepositoryAdapter implements WalletRepository {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    walletBalanceCache.put(saved.getId(), saved.getBalance());
+                    walletBalanceCache.put(saved.getId(), saved.getAvailableBalance());
                 }
             });
         } else {
-            walletBalanceCache.put(saved.getId(), saved.getBalance());
+            walletBalanceCache.put(saved.getId(), saved.getAvailableBalance());
         }
 
         return toDomain(saved);
@@ -72,7 +72,7 @@ public class WalletRepositoryAdapter implements WalletRepository {
         e.setId(w.getId().value());
         e.setUserId(w.getUserId().value());
         e.setCurrency(w.getBalance().currency());
-        e.setBalance(w.getBalance().amount());
+        e.setAvailableBalance(w.getBalance().amount());
         e.setStatus(w.getStatus() != null ? w.getStatus().name() : WalletStatus.ACTIVE.name());
         e.setVersion(w.getVersion());
         return e;
@@ -82,7 +82,7 @@ public class WalletRepositoryAdapter implements WalletRepository {
         return Wallet.reconstitute(
                 WalletId.of(e.getId()),
                 UserId.of(e.getUserId()),
-                Money.of(e.getBalance(), e.getCurrency()),
+                Money.of(e.getAvailableBalance(), e.getCurrency()),
                 WalletStatus.valueOf(e.getStatus()),
                 e.getVersion(), e.getCreatedAt(), e.getUpdatedAt());
     }

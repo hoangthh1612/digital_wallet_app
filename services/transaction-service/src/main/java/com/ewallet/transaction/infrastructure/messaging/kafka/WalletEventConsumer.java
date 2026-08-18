@@ -1,7 +1,7 @@
 package com.ewallet.transaction.infrastructure.messaging.kafka;
 
-import com.ewallet.transaction.domain.event.*;
 import com.ewallet.transaction.application.port.in.HandleWalletEventUseCase;
+import com.ewallet.transaction.domain.event.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -33,8 +33,9 @@ public class WalletEventConsumer {
 
     @KafkaListener(topics = "${ewallet.kafka.topic-wallet-events}", groupId = "transaction-service")
     public void onMessage(String payload,
-                           @Header(value = "eventType", required = false) byte[] eventTypeHeader,
-                           @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key) {
+                           @Header(value = "event_type", required = false) byte[] eventTypeHeader
+//                           @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key
+    ) {
         try {
             JsonNode node = objectMapper.readTree(payload);
             String eventType = eventTypeHeader != null

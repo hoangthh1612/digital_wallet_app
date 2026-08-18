@@ -6,5 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 public record CreateUserRequest(
         @NotBlank String fullName,
         @NotBlank @Email String email,
+        @NotBlank String username,
         String phoneNumber
 ) {}

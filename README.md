@@ -315,6 +315,8 @@ depends on.
 ```bash
 docker compose up -d --build
 ./services/kafka-connect/register-connectors.sh   # registers the 3 Debezium connectors
+chmod +x ./services/kafka-connect/register-connectors.sh
+./services/kafka-connect/register-connectors.sh
 ```
 
 Create a user, two wallets, top one up, then transfer:

@@ -1,11 +1,16 @@
 package com.ewallet.transaction.infrastructure.persistence.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.time.Instant;
 import java.util.UUID;
 
 @Entity
 @Table(name = "processed_event")
+@Getter
+@Setter
 public class ProcessedEventEntity {
 
     @Id
@@ -20,8 +25,4 @@ public class ProcessedEventEntity {
         processedAt = Instant.now();
     }
 
-    public UUID getEventId() { return eventId; }
-    public void setEventId(UUID eventId) { this.eventId = eventId; }
-    public Instant getProcessedAt() { return processedAt; }
-    public void setProcessedAt(Instant processedAt) { this.processedAt = processedAt; }
 }

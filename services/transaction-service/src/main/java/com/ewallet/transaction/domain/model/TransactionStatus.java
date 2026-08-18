@@ -10,7 +10,7 @@ package com.ewallet.transaction.domain.model;
  *    FAILED                      COMPENSATING --(DebitCompensated)--> COMPENSATED
  */
 public enum TransactionStatus {
-    STARTED,
+    PENDING,
     SOURCE_DEBITED,
     COMPLETED,
     COMPENSATING,

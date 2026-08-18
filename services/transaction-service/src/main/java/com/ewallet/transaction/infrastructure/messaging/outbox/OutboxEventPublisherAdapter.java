@@ -22,8 +22,8 @@ public class OutboxEventPublisherAdapter implements DomainEventPublisher {
     public void publish(String aggregateType, String aggregateId, String eventType, Object payload) {
         try {
             OutboxEventEntity entity = new OutboxEventEntity();
-            entity.setAggregatetype(aggregateType);
-            entity.setAggregateid(aggregateId);
+            entity.setAggregateType(aggregateType);
+            entity.setAggregateId(aggregateId);
             entity.setType(eventType);
             entity.setPayload(objectMapper.writeValueAsString(payload));
             outboxEventRepository.save(entity);

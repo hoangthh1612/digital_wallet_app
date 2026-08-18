@@ -5,6 +5,7 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -18,7 +19,7 @@ import java.util.UUID;
 @Builder
 public class WalletEntity {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
+//    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "user_id", nullable = false)
@@ -28,12 +29,19 @@ public class WalletEntity {
     @Builder.Default
     private String walletType = "MAIN";
 
+    @Column(name = "available_balance", nullable = false, precision = 20, scale = 4)
+    private BigDecimal availableBalance;
+
     @Column(name = "status", nullable = false, length = 20)
     @Builder.Default
     private String status = "ACTIVE";
 
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
+
+    @Version
+    @Column(nullable = false)
+    private long version;
 
 //    @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -54,6 +62,4 @@ public class WalletEntity {
         updatedAt = Instant.now();
     }
 
-    @OneToOne(mappedBy = "wallet", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private BalanceEntity balance;
 }

@@ -3,7 +3,6 @@ package com.ewallet.transaction.application.usecase.saga;
 import com.ewallet.transaction.application.port.in.HandleWalletEventUseCase;
 import com.ewallet.transaction.application.port.out.IdempotencyPort;
 import com.ewallet.transaction.domain.event.*;
-import com.ewallet.transaction.domain.model.Money;
 import com.ewallet.transaction.domain.model.Transaction;
 import com.ewallet.transaction.domain.model.TransactionId;
 import com.ewallet.transaction.domain.repository.TransactionRepository;

@@ -11,8 +11,8 @@ import java.util.UUID;
 
 public interface WalletJpaRepository extends JpaRepository<WalletEntity, UUID> {
 
-//    /** Pessimistic row lock so concurrent debit/credit on the same wallet serialize safely. */
-//    @Lock(LockModeType.PESSIMISTIC_WRITE)
-//    @Query("select w from WalletJpaEntity w where w.id = :id")
-//    Optional<WalletEntity> findByIdForUpdate(UUID id);
+    /** Pessimistic row lock so concurrent debit/credit on the same wallet serialize safely. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select w from WalletEntity w where w.id = :id")
+    Optional<WalletEntity> findByIdForUpdate(UUID id);
 }

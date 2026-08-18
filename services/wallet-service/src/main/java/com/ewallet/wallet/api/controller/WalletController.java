@@ -32,8 +32,8 @@ public class WalletController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public WalletResponse create(@Valid @RequestBody CreateWalletRequest request) {
-        var currency = request.currency() == null ? "VND" : request.currency();
-        return WalletResponse.from(createWalletUseCase.createWallet(request.userId(), currency));
+//        var currency = request.currency() == null ? "VND" : request.currency();
+        return WalletResponse.from(createWalletUseCase.createWallet(request.userId(), request.currency()));
     }
 
     @GetMapping("/{id}")

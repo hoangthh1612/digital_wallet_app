@@ -5,7 +5,6 @@ import com.ewallet.transaction.api.dto.TransferRequest;
 import com.ewallet.transaction.application.port.in.GetTransactionUseCase;
 import com.ewallet.transaction.application.port.in.InitiateTransferUseCase;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -30,14 +29,23 @@ public class TransactionController {
      * Clients should poll GET /{id} (or subscribe to a notification
      * channel in a fuller implementation) to observe the final state.
      */
+//    @RequestMapping(name = "/transfer", method = {RequestMethod.OPTIONS, RequestMethod.POST})
     @PostMapping("/transfer")
-    @ResponseStatus(HttpStatus.ACCEPTED)
     public TransactionResponse transfer(@Valid @RequestBody TransferRequest request) {
-        var currency = request.currency() == null ? "VND" : request.currency();
+//        var currency = request.currency() == null ? "VND" : request.currency();
         var transaction = initiateTransferUseCase.initiateTransfer(
-                request.fromWalletId(), request.toWalletId(), request.amount(), currency);
+                request.fromWalletId(), request.toWalletId(), request.amount(), request.currency());
         return TransactionResponse.from(transaction);
     }
+//    @RequestMapping(name = "/deposit", method = {RequestMethod.OPTIONS, RequestMethod.POST})
+//    public TransactionResponse deposit(@Valid @RequestBody TransferRequest request) {
+//        return null;
+//    }
+//
+//    @RequestMapping(name = "/withdrawal", method = {RequestMethod.OPTIONS, RequestMethod.POST})
+//    public TransactionResponse withdrawal(@Valid @RequestBody TransferRequest request) {
+//        return transfer(request);
+//    }
 
     @GetMapping("/{id}")
     public TransactionResponse getById(@PathVariable UUID id) {

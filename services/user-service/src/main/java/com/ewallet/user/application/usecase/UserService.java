@@ -29,13 +29,13 @@ public class UserService implements CreateUserUseCase, GetUserUseCase {
     }
 
     @Override
-    public User createUser(String fullName, String email, String phoneNumber) {
+    public User createUser(String fullName, String email, String phoneNumber, String username) {
         Email validatedEmail = Email.of(email);
         if (userRepository.existsByEmail(validatedEmail)) {
             throw new DuplicateEmailException(validatedEmail);
         }
 
-        User user = User.register(fullName, email, phoneNumber);
+        User user = User.register(fullName, email, phoneNumber, username);
         User saved = userRepository.save(user);
 
         for (Object event : saved.pullDomainEvents()) {

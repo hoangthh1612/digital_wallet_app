@@ -26,7 +26,7 @@ public class UserController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse create(@Valid @RequestBody CreateUserRequest request) {
-        var user = createUserUseCase.createUser(request.fullName(), request.email(), request.phoneNumber());
+        var user = createUserUseCase.createUser(request.fullName(), request.email(), request.phoneNumber(), request.username());
         return UserResponse.from(user);
     }
 

@@ -1,6 +1,7 @@
 package com.ewallet.wallet.infrastructure.messaging.outbox;
 
 import jakarta.persistence.*;
+import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
@@ -13,17 +14,22 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "outbox_event")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class OutboxEventEntity {
 
     @Id
     @GeneratedValue
     private UUID id;
 
-    @Column(nullable = false)
-    private String aggregatetype;
+    @Column(nullable = false, name = "aggregate_type")
+    private String aggregateType;
 
-    @Column(nullable = false)
-    private String aggregateid;
+    @Column(nullable = false, name = "aggregate_id")
+    private String aggregateId;
 
     @Column(nullable = false)
     private String type;
@@ -40,17 +46,4 @@ public class OutboxEventEntity {
         createdAt = Instant.now();
     }
 
-    // getters/setters
-    public UUID getId() { return id; }
-    public void setId(UUID id) { this.id = id; }
-    public String getAggregatetype() { return aggregatetype; }
-    public void setAggregatetype(String aggregatetype) { this.aggregatetype = aggregatetype; }
-    public String getAggregateid() { return aggregateid; }
-    public void setAggregateid(String aggregateid) { this.aggregateid = aggregateid; }
-    public String getType() { return type; }
-    public void setType(String type) { this.type = type; }
-    public String getPayload() { return payload; }
-    public void setPayload(String payload) { this.payload = payload; }
-    public Instant getCreatedAt() { return createdAt; }
-    public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
 }

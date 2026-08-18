@@ -4,6 +4,7 @@ import com.ewallet.wallet.domain.event.CompensateDebitRequested;
 import com.ewallet.wallet.domain.event.CreditRequested;
 import com.ewallet.wallet.domain.event.TransferRequested;
 import com.ewallet.wallet.application.port.in.HandleTransferSagaUseCase;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,14 +33,26 @@ public class TransactionEventConsumer {
         this.objectMapper = objectMapper;
     }
 
+//    @KafkaListener(topics = "transaction.events", groupId = "wallet-service")
+//    public void onMessageDeprecated(String payload, @Header(value = "event_type", required = false) byte[] eventTypeHeader) throws JsonProcessingException {
+//        log.info("Received transaction.events message: {}", payload);
+//        var node = objectMapper.readTree(payload);
+//        String eventType = eventTypeHeader != null
+//                    ? new String(eventTypeHeader, java.nio.charset.StandardCharsets.UTF_8)
+//                    : inferTypeFallback(node);
+//        log.info("Received transaction.events message: {}", eventType);
+//
+//    }
     @KafkaListener(topics = "${ewallet.kafka.topic-transaction-events}", groupId = "wallet-service")
     public void onMessage(String payload,
                            // Debezium's outbox EventRouter SMT copies the outbox "type" column
                            // value onto the Kafka record as an "eventType" header - that's our
                            // routing key, no schema registry required for this demo.
-                           @Header(value = "eventType", required = false) byte[] eventTypeHeader,
-                           @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key) {
+                           @Header(value = "eventType", required = false) byte[] eventTypeHeader
+//                           @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key
+    ) {
         try {
+            log.info("Received transaction.events message: {}", payload);
             var node = objectMapper.readTree(payload);
             String eventType = eventTypeHeader != null
                     ? new String(eventTypeHeader, java.nio.charset.StandardCharsets.UTF_8)
@@ -64,10 +77,13 @@ public class TransactionEventConsumer {
     }
 
     private String inferTypeFallback(com.fasterxml.jackson.databind.JsonNode node) {
-        // Fields differ per event; toWalletId+amount w/o fromWalletId => CreditRequested, etc.
-        if (node.has("fromWalletId") && node.has("toWalletId")) return "TransferRequested";
-        if (node.has("toWalletId")) return "CreditRequested";
-        if (node.has("fromWalletId")) return "CompensateDebitRequested";
+        // Be conservative when the Kafka header is missing: require the
+        // presence of an `amount` field for request/compensate events so
+        // that failure events (which carry a `reason` field) are not
+        // misclassified and accidentally routed to saga handlers.
+        if (node.has("fromWalletId") && node.has("toWalletId") && node.has("amount")) return "TransferRequested";
+        if (node.has("toWalletId") && node.has("amount")) return "CreditRequested";
+        if (node.has("fromWalletId") && node.has("amount")) return "CompensateDebitRequested";
         return "UNKNOWN";
     }
 }

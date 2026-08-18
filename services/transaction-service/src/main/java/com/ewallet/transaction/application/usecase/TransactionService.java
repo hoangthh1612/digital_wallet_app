@@ -38,6 +38,7 @@ public class TransactionService implements InitiateTransferUseCase, GetTransacti
 
     @Override
     public Transaction initiateTransfer(UUID fromWalletId, UUID toWalletId, BigDecimal amount, String currency) {
+        if(currency.isBlank()) currency = "VND";
         Transaction transaction = Transaction.start(
                 WalletId.of(fromWalletId), WalletId.of(toWalletId), Money.of(amount, currency));
         Transaction saved = transactionRepository.save(transaction);

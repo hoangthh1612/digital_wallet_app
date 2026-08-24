@@ -33,16 +33,6 @@ public class TransactionEventConsumer {
         this.objectMapper = objectMapper;
     }
 
-//    @KafkaListener(topics = "transaction.events", groupId = "wallet-service")
-//    public void onMessageDeprecated(String payload, @Header(value = "event_type", required = false) byte[] eventTypeHeader) throws JsonProcessingException {
-//        log.info("Received transaction.events message: {}", payload);
-//        var node = objectMapper.readTree(payload);
-//        String eventType = eventTypeHeader != null
-//                    ? new String(eventTypeHeader, java.nio.charset.StandardCharsets.UTF_8)
-//                    : inferTypeFallback(node);
-//        log.info("Received transaction.events message: {}", eventType);
-//
-//    }
     @KafkaListener(topics = "${ewallet.kafka.topic-transaction-events}", groupId = "wallet-service")
     public void onMessage(String payload,
                            // Debezium's outbox EventRouter SMT copies the outbox "type" column

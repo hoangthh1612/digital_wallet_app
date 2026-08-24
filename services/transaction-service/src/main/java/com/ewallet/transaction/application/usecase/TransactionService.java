@@ -1,8 +1,11 @@
 package com.ewallet.transaction.application.usecase;
 
 import com.ewallet.transaction.application.port.in.GetTransactionUseCase;
+import com.ewallet.transaction.application.port.in.InitiateTopUpUseCase;
 import com.ewallet.transaction.application.port.in.InitiateTransferUseCase;
+import com.ewallet.transaction.application.port.in.InitiateWithdrawalUseCase;
 import com.ewallet.transaction.domain.event.DomainEventPublisher;
+import com.ewallet.transaction.domain.event.TopUpRequested;
 import com.ewallet.transaction.domain.event.TransferRequested;
 import com.ewallet.transaction.domain.exception.TransactionNotFoundException;
 import com.ewallet.transaction.domain.model.Money;
@@ -23,7 +26,7 @@ import java.util.UUID;
  * aggregate raised (TransactionStarted) plus the SAGA integration
  * event (TransferRequested) that actually drives wallet-service.
  */
-public class TransactionService implements InitiateTransferUseCase, GetTransactionUseCase {
+public class TransactionService implements InitiateTransferUseCase, GetTransactionUseCase, InitiateTopUpUseCase, InitiateWithdrawalUseCase {
 
     private static final String AGGREGATE_TYPE = "transaction";
 
@@ -50,6 +53,27 @@ public class TransactionService implements InitiateTransferUseCase, GetTransacti
 
         return saved;
     }
+    @Override
+    public Transaction initiateTopUp(UUID walletId, UUID paymentMethodId, BigDecimal amount, String currency) {
+        if(currency.isBlank()) currency = "VND";
+        Transaction transaction = Transaction.initiateTopUp(WalletId.of(walletId), paymentMethodId, Money.of(amount, currency));
+        Transaction saved = transactionRepository.save(transaction);
+        publishDomainEvents(saved);
+        domainEventPublisher.publish(AGGREGATE_TYPE, saved.getId().value().toString(), "TopUpRequested",
+                new TopUpRequested(saved.getId().value(), walletId, paymentMethodId, amount, currency));
+        return saved;
+
+    }
+    @Override
+    public Transaction initiateWithdrawal(UUID walletId, UUID paymentMethodId, BigDecimal amount, String currency) {
+        if(currency.isBlank()) currency = "VND";
+        Transaction transaction = Transaction.initiateWithdrawal(WalletId.of(walletId), paymentMethodId, Money.of(amount, currency));
+        Transaction saved = transactionRepository.save(transaction);
+        publishDomainEvents(saved);
+        domainEventPublisher.publish(AGGREGATE_TYPE, saved.getId().value().toString(), "WithdrawalRequested",
+                new TopUpRequested(saved.getId().value(), walletId, paymentMethodId, amount, currency));
+        return saved;
+    }
 
     @Override
     public Transaction getById(UUID id) {
@@ -64,4 +88,7 @@ public class TransactionService implements InitiateTransferUseCase, GetTransacti
                     event.getClass().getSimpleName(), event);
         }
     }
+
+
+
 }

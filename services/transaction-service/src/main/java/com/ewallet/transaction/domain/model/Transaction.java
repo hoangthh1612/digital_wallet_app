@@ -1,9 +1,6 @@
 package com.ewallet.transaction.domain.model;
 
-import com.ewallet.transaction.domain.event.TransactionCompensated;
-import com.ewallet.transaction.domain.event.TransactionCompleted;
-import com.ewallet.transaction.domain.event.TransactionFailed;
-import com.ewallet.transaction.domain.event.TransactionStarted;
+import com.ewallet.transaction.domain.event.*;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -63,6 +60,22 @@ public class Transaction extends AggregateRoot<TransactionId> {
 
         Transaction t = new Transaction(id, fromWalletId, toWalletId, amount, TransactionStatus.PENDING, TransactionType.TRANSFER, idempotencyKey, null, null, null);
         t.raise(new TransactionStarted(id.value(), fromWalletId.value(), toWalletId.value(), amount.amount(), amount.currency()));
+        return t;
+    }
+    public static Transaction initiateTopUp(WalletId walletId, UUID paymentMethodId, Money amount) {
+        TransactionId id = TransactionId.generate();
+        String idempotencyKey = UUID.randomUUID().toString();
+
+        Transaction t = new Transaction(id, null, walletId, amount, TransactionStatus.PENDING, TransactionType.TOPUP, idempotencyKey, null, null, null);
+        t.raise(new TopUpStarted(id.value(), walletId.value(), paymentMethodId, amount.amount(), amount.currency()));
+        return t;
+    }
+    public static Transaction initiateWithdrawal(WalletId walletId, UUID paymentMethodId, Money amount) {
+        TransactionId id = TransactionId.generate();
+        String idempotencyKey = UUID.randomUUID().toString();
+
+        Transaction t = new Transaction(id, walletId, null, amount, TransactionStatus.PENDING, TransactionType.WITHDRAWAL, idempotencyKey, null, null, null);
+        t.raise(new WithdrawalStarted(id.value(), walletId.value(), paymentMethodId, amount.amount(), amount.currency()));
         return t;
     }
 

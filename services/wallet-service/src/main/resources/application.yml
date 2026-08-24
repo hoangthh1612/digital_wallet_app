@@ -41,7 +41,6 @@ ewallet:
   kafka:
     topic-transaction-events: transaction.events
     topic-wallet-events: wallet.events
-    topic-payment-events: payment.events
 
 user-service:
   base-url: http://localhost:8081

@@ -40,6 +40,12 @@ public class BeanConfig {
                 java.math.BigDecimal amount, String currency) {
             return super.initiateTransfer(fromWalletId, toWalletId, amount, currency);
         }
+        @Override
+        public com.ewallet.transaction.domain.model.Transaction initiateTopUp(
+                java.util.UUID walletId, java.util.UUID paymentMethodId,
+                java.math.BigDecimal amount, String currency) {
+            return super.initiateTopUp(walletId, paymentMethodId, amount, currency);
+        }
     }
 
     /** Adds @Transactional around every SAGA reaction step for the same atomicity reason. */

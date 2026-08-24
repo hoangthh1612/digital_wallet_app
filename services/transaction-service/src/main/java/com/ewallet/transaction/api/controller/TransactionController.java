@@ -2,7 +2,9 @@ package com.ewallet.transaction.api.controller;
 
 import com.ewallet.transaction.api.dto.TransactionResponse;
 import com.ewallet.transaction.api.dto.TransferRequest;
+import com.ewallet.transaction.api.dto.request.TopupRequest;
 import com.ewallet.transaction.application.port.in.GetTransactionUseCase;
+import com.ewallet.transaction.application.port.in.InitiateTopUpUseCase;
 import com.ewallet.transaction.application.port.in.InitiateTransferUseCase;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -15,11 +17,13 @@ public class TransactionController {
 
     private final InitiateTransferUseCase initiateTransferUseCase;
     private final GetTransactionUseCase getTransactionUseCase;
+    private final InitiateTopUpUseCase initiateTopUpUseCase;
 
     public TransactionController(InitiateTransferUseCase initiateTransferUseCase,
-                                  GetTransactionUseCase getTransactionUseCase) {
+                                 GetTransactionUseCase getTransactionUseCase, InitiateTopUpUseCase initiateTopUpUseCase) {
         this.initiateTransferUseCase = initiateTransferUseCase;
         this.getTransactionUseCase = getTransactionUseCase;
+        this.initiateTopUpUseCase = initiateTopUpUseCase;
     }
 
     /**
@@ -37,15 +41,17 @@ public class TransactionController {
                 request.fromWalletId(), request.toWalletId(), request.amount(), request.currency());
         return TransactionResponse.from(transaction);
     }
-//    @RequestMapping(name = "/deposit", method = {RequestMethod.OPTIONS, RequestMethod.POST})
-//    public TransactionResponse deposit(@Valid @RequestBody TransferRequest request) {
-//        return null;
-//    }
-//
+    @PostMapping(name = "/topup")
+    public TransactionResponse topUp(@Valid @RequestBody TopupRequest request) {
+        var transaction = initiateTopUpUseCase.initiateTopUp(request.getWalletId(), request.getPaymentMethodId(), request.getAmount(), request.getCurrency());
+        return TransactionResponse.from(transaction);
+    }
+
 //    @RequestMapping(name = "/withdrawal", method = {RequestMethod.OPTIONS, RequestMethod.POST})
-//    public TransactionResponse withdrawal(@Valid @RequestBody TransferRequest request) {
-//        return transfer(request);
-//    }
+    @PostMapping("/withdrawal")
+    public TransactionResponse withdrawal(@Valid @RequestBody TransferRequest request) {
+        var transaction =
+    }
 
     @GetMapping("/{id}")
     public TransactionResponse getById(@PathVariable UUID id) {

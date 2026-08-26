@@ -73,7 +73,7 @@ public class PaymentSagaHandler implements HandleTopUpSagaUseCase, HandleWithdra
 
         PaymentProvider provider = paymentProviderFactory.getProvider(paymentMethod.getProvider());
         ProviderPaymentResult result = provider.deposit(new ProviderDepositRequest(
-                event.transactionId(), event.amount(), event.currency(), paymentMethod.getAccountNumber()));
+                event.transactionId(), event.amount(), event.currency(), paymentMethod.getLinkToken()));
 
         applyProviderResult(order, result);
         paymentOrderRepository.save(order);
@@ -135,21 +135,23 @@ public class PaymentSagaHandler implements HandleTopUpSagaUseCase, HandleWithdra
         String aggregateId = order.getTransactionId().toString();
         if (order.getType() == PaymentOrderType.DEPOSIT) {
             if (success) {
-                domainEventPublisher.publish("PaymentOrder", aggregateId, "TopUpCompleted",
-                        new TopUpCompleted(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
+                log.info("TopUpCompleted {}", order.getTransactionId());
+                domainEventPublisher.publish("payment", aggregateId, "TopUpApproved",
+                        new TopUpApproved(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
                                 order.getCurrency(), order.getExternalTransactionRef()));
             } else {
-                domainEventPublisher.publish("PaymentOrder", aggregateId, "TopUpFailed",
+                log.info("TopUpFailed {}", order.getTransactionId());
+                domainEventPublisher.publish("payment", aggregateId, "TopUpFailed",
                         new TopUpFailed(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
                                 order.getCurrency(), order.getFailureReason()));
             }
         } else {
             if (success) {
-                domainEventPublisher.publish("PaymentOrder", aggregateId, "WithdrawalCompleted",
+                domainEventPublisher.publish("payment", aggregateId, "WithdrawalCompleted",
                         new WithdrawalCompleted(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
                                 order.getCurrency(), order.getExternalTransactionRef()));
             } else {
-                domainEventPublisher.publish("PaymentOrder", aggregateId, "WithdrawalFailed",
+                domainEventPublisher.publish("payment", aggregateId, "WithdrawalFailed",
                         new WithdrawalFailed(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
                                 order.getCurrency(), order.getFailureReason()));
             }

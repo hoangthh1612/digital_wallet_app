@@ -53,6 +53,12 @@ public class WalletEventConsumer {
                         objectMapper.treeToValue(node, DestinationCreditFailed.class));
                 case "DebitCompensated" -> handleWalletEventUseCase.onDebitCompensated(
                         objectMapper.treeToValue(node, DebitCompensated.class));
+                case "TopUpCredited" -> handleWalletEventUseCase.onTopUpCredited(
+                        objectMapper.treeToValue(node, TopUpCredited.class)
+                );
+                case "TopUpCreditFailed" -> handleWalletEventUseCase.onTopUpCreditFailed(
+                        objectMapper.treeToValue(node, TopUpCreditFailed.class)
+                );
                 default -> log.warn("Unrecognized wallet event type '{}', skipping: {}", eventType, payload);
             }
         } catch (Exception e) {

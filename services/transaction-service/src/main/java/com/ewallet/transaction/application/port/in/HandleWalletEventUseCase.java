@@ -9,4 +9,7 @@ public interface HandleWalletEventUseCase {
     void onDestinationCredited(DestinationCredited event);
     void onDestinationCreditFailed(DestinationCreditFailed event);
     void onDebitCompensated(DebitCompensated event);
+    void onTopUpCredited(TopUpCredited event);
+    void onTopUpCreditFailed(TopUpCreditFailed event);
+
 }

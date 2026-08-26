@@ -13,7 +13,7 @@ public final class WalletId {
     private final UUID value;
 
     private WalletId(UUID value) {
-        this.value = Objects.requireNonNull(value, "walletId must not be null");
+        this.value = value == null ? UUID.fromString("00000000-0000-0000-0000-000000000000") : value;
     }
 
     public static WalletId of(UUID value) {

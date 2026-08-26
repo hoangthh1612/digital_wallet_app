@@ -127,25 +127,45 @@ different risk profiles, so they run as two different saga shapes:
 external charge is already confirmed, so there is nothing to compensate:
 
 ```
-Client → POST /api/v1/payments/deposits
-   │
-   ▼
-┌────────────────────┐   (in-process, synchronous)   ┌──────────────────────┐
-│  payment-service     │ ─────────────────────────────▶ │ external gateway      │
-│  status=STARTED       │ ◀───────────────────────────── │ (mocked)              │
-└──────────┬───────────┘        approved / declined     └──────────────────────┘
-           │
-   ┌───────┴────────┐
-   ▼ approved         ▼ declined
-status=COMPLETED     status=FAILED (end)
-outbox: DepositApproved
-   │ (payment.events)
-   ▼
-┌──────────────────────┐
-│ wallet-service         │
-│ credit wallet          │
-└──────────────────────┘
-```
+Client → POST /api/v1/transactions/top-up
+             │
+             ▼
+   ┌────────────────────┐                                ┌────────────────────┐   (in-process, synchronous)   ┌────────────────────┐
+   │ trasaction-service │          TopUpRequested        │ payment-gateway    │─────────────────────────────▶ │   external gateway │
+   │  status=STARTED    │ ─────────────────────────────▶ │  status=PENDING    │◀───────────────────────────── │  top-up confirmed  │
+   └────────────────────┘  outbox → transaction.events   └──────────┬─────────┘    approved / declined        └──────────-─────────┘
+                                                                    │
+                                                     ┌──────────────┴───────────────┐
+                                                     ▼ approved                     ▼ declined
+                                                     │ TopUpApproved                │   TopUpFailed           
+                                              outbox → payment.events           outbox → payment.events
+                                                     │                              │
+                                                     ▼                              ▼
+                                           ┌─────────────────────┐         ┌─────────────────────┐
+                                           │ transaction-service │         │ transaction-service │ 
+                                           │status=SOURCE_DEBITED│         │status=FAILED (end)  │
+                                           └──────────┬──────────┘         └──────────┬──────────┘
+                                                      │
+                                                outbox: TopUpCreditRequested
+                                                      │ (transaction.events)
+                                           ┌─────────────────────┐
+                                           │   wallet-service    │
+                                           │  credit destination │
+                                           └──────────┬──────────┘
+                                                      │
+                                 ┌────────────────────┴────────────────────┐
+                                ▼ TopUpCredited                            ▼ TopUpCreditFailed
+                         outbox → wallet.events                     outbox → wallet.events
+                                │                                            │
+                                ▼                                            ▼
+                    ┌─────────────────────┐                    
+                    │ transaction-service │                   
+                    │ status=COMPLETED ✅ │                        
+                    └─────────────────────┘                    
+                                                                    
+  
+  
+  ```   
 
 **Withdrawal (payout)** — funds must be reserved in the wallet *before*
 payment-service ever talks to the external gateway, so a declined payout
@@ -153,40 +173,41 @@ needs a compensating refund — this is a full choreographed SAGA, structured
 exactly like transaction-service's transfer SAGA:
 
 ```
-Client → POST /api/v1/payments/withdrawals
-   │  outbox: WithdrawalRequested
-   ▼ (payment.events)
-┌──────────────────────┐
-│ wallet-service         │
-│ reserve (debit) funds  │
-└──────────┬────────────┘
-   ┌───────┴────────────────┐
-   ▼ WithdrawalDebited        ▼ WithdrawalDebitFailed
-outbox → wallet.events       outbox → wallet.events
-   │                                │
-   ▼                                ▼
-┌──────────────────────┐   ┌──────────────────────┐
-│ payment-service        │   │ payment-service        │
-│ status=PROCESSING      │   │ status=FAILED (end)    │
-│ call external payout   │   └──────────────────────┘
-└──────────┬────────────┘
-   ┌───────┴────────────────┐
-   ▼ approved                 ▼ declined
-status=COMPLETED ✅          status=COMPENSATING
-                              outbox: WithdrawalCompensationRequested
-                                  │ (payment.events)
-                                  ▼
-                       ┌──────────────────────┐
-                       │ wallet-service         │
-                       │ refund wallet          │
-                       └──────────┬────────────┘
-                                  ▼ WithdrawalCompensated
-                       outbox → wallet.events
-                                  ▼
-                       ┌──────────────────────┐
-                       │ payment-service        │
-                       │ status=COMPENSATED ❌  │
-                       └──────────────────────┘
+Client → POST /api/v1/transactions/withdrawal
+                 │  
+                 ▼ 
+      ┌───────────────────────┐                               ┌───────────────────────┐
+      │ transaction-service   │    WithdrawalRequested        │     wallet-service    │
+      │   status=STARTED      │ ─────────────────────────────▶│  reserve (debit) funds│
+      └──────────┬────────────┘  outbox → transaction.events  └───────────┬───────────┘  
+                                                                          │                                                                                                
+                                                   ┌──────────────────────┴─────────────────────┐
+                                                   ▼ WithdrawalDebited        ▼ WithdrawalDebitFailed
+                                                outbox → wallet.events       outbox → wallet.events
+                                                   │                                │
+                                                   ▼                                ▼
+                                       ┌──────────────────────┐          ┌──────────────────────┐
+                                       │ transaction-service  │          │ transaction-service  │
+                                       │ status=PROCESSING    │          │ status=FAILED (end)  │
+                                       └──────────────────────┘          └──────────────────────┘
+                                                └──────────┬────────────┘
+                                                   ┌───────┴────────────────┐
+                                                   ▼ approved                 ▼ declined
+                                                status=COMPLETED ✅          status=COMPENSATING
+                                                                              outbox: WithdrawalCompensationRequested
+                                                                                  │ (payment.events)
+                                                                                  ▼
+                                                                       ┌──────────────────────┐
+                                                                       │ wallet-service         │
+                                                                       │ refund wallet          │
+                                                                       └──────────┬────────────┘
+                                                                                  ▼ WithdrawalCompensated
+                                                                       outbox → wallet.events
+                                                                                  ▼
+                                                                       ┌──────────────────────┐
+                                                                       │ payment-service        │
+                                                                       │ status=COMPENSATED ❌  │
+                                                                       └──────────────────────┘
 ```
 
 Payment state machine (`payment-service/domain/model/PaymentStatus.java`):

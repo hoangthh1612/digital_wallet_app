@@ -43,6 +43,7 @@ public class OutboxEventEntity {
 
     @PrePersist
     void prePersist() {
+        if (id == null) id = UUID.randomUUID();
         createdAt = Instant.now();
     }
 

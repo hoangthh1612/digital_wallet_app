@@ -94,5 +94,13 @@ public class BeanConfig {
         public void handleWithdrawalCompensationRequested(com.ewallet.wallet.domain.event.WithdrawalCompensationRequested event) {
             super.handleWithdrawalCompensationRequested(event);
         }
+
+        @Override
+        @Transactional
+        public void handleTopUpRequested(com.ewallet.wallet.domain.event.TopUpCreditRequested event) {
+            super.handleTopUpRequested(event);
+        }
+
+
     }
 }

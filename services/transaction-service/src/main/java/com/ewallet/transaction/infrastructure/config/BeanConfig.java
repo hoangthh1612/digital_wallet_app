@@ -2,6 +2,7 @@ package com.ewallet.transaction.infrastructure.config;
 
 import com.ewallet.transaction.application.port.out.IdempotencyPort;
 import com.ewallet.transaction.application.usecase.TransactionService;
+import com.ewallet.transaction.application.usecase.saga.TopUpSagaOrchestrator;
 import com.ewallet.transaction.application.usecase.saga.TransferSagaOrchestrator;
 import com.ewallet.transaction.domain.event.*;
 import com.ewallet.transaction.domain.repository.TransactionRepository;
@@ -25,6 +26,12 @@ public class BeanConfig {
                                                                     IdempotencyPort idempotencyPort) {
         return new TransactionalSagaOrchestrator(transactionRepository, domainEventPublisher, idempotencyPort);
     }
+    @Bean
+    public TransactionalPaymentSagaOrchestrator topUpSagaPaymentOrchestrator(IdempotencyPort idempotencyPort,TransactionRepository transactionRepository,
+                                                                     DomainEventPublisher domainEventPublisher
+                                                                     ) {
+        return new TransactionalPaymentSagaOrchestrator(idempotencyPort,transactionRepository, domainEventPublisher);
+    }
 
     /** Adds @Transactional so "create transaction row" + "insert outbox row" commit atomically. */
     public static class TransactionalTransactionService extends TransactionService {
@@ -41,10 +48,18 @@ public class BeanConfig {
             return super.initiateTransfer(fromWalletId, toWalletId, amount, currency);
         }
         @Override
+        @Transactional
         public com.ewallet.transaction.domain.model.Transaction initiateTopUp(
                 java.util.UUID walletId, java.util.UUID paymentMethodId,
                 java.math.BigDecimal amount, String currency) {
             return super.initiateTopUp(walletId, paymentMethodId, amount, currency);
+        }
+        @Override
+        @Transactional
+        public com.ewallet.transaction.domain.model.Transaction initiateWithdrawal(
+                java.util.UUID walletId, java.util.UUID paymentMethodId,
+                java.math.BigDecimal amount, String currency) {
+            return super.initiateWithdrawal(walletId, paymentMethodId, amount, currency);
         }
     }
 
@@ -75,5 +90,29 @@ public class BeanConfig {
         @Override
         @Transactional
         public void onDebitCompensated(DebitCompensated event) { super.onDebitCompensated(event); }
+
+        @Override
+        @Transactional
+        public void onTopUpCredited(TopUpCredited event) { super.onTopUpCredited(event); }
+
+        @Override
+        @Transactional
+        public void onTopUpCreditFailed(TopUpCreditFailed event) { super.onTopUpCreditFailed(event); }
+    }
+    public static class TransactionalPaymentSagaOrchestrator extends TopUpSagaOrchestrator {
+        public TransactionalPaymentSagaOrchestrator(IdempotencyPort idempotencyPort,TransactionRepository transactionRepository,
+                                             DomainEventPublisher domainEventPublisher
+                                             ) {
+            super(idempotencyPort,transactionRepository, domainEventPublisher);
+        }
+
+        @Override
+        @Transactional
+        public void onTopUpApproved(TopUpApproved event) { super.onTopUpApproved(event); }
+
+        @Override
+        @Transactional
+        public void onTopUpFailed(TopUpFailed event) { super.onTopUpFailed(event); }
+
     }
 }

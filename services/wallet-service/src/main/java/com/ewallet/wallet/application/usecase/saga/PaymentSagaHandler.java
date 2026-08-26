@@ -7,6 +7,8 @@ import com.ewallet.wallet.domain.model.Money;
 import com.ewallet.wallet.domain.model.Wallet;
 import com.ewallet.wallet.domain.model.WalletId;
 import com.ewallet.wallet.domain.repository.WalletRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -27,6 +29,7 @@ import java.util.UUID;
 public class PaymentSagaHandler implements HandlePaymentSagaUseCase {
 
     private static final String AGGREGATE_TYPE = "wallet";
+    private static final Logger log = LoggerFactory.getLogger(PaymentSagaHandler.class);
 
     private final WalletRepository walletRepository;
     private final DomainEventPublisher domainEventPublisher;
@@ -95,6 +98,30 @@ public class PaymentSagaHandler implements HandlePaymentSagaUseCase {
                     new WithdrawalDebited(event.paymentId(), event.walletId(), event.amount()));
         } catch (IllegalStateException ex) {
             publishDebitFailed(event.paymentId(), event.walletId(), ex.getMessage());
+        }
+        idempotencyPort.markProcessed(dedupKey);
+    }
+
+    @Override
+    public void handleTopUpRequested(TopUpCreditRequested event) {
+        UUID dedupKey = dedupKeyFor(event.transactionId(), "wallet-credit");
+        if (idempotencyPort.isDuplicate(dedupKey)) {
+            return;
+        }
+        log.info("TopUpCreditRequested {}", event.transactionId());
+        WalletId walletId = WalletId.of(event.walletId());
+        Optional<Wallet> maybeWallet = walletRepository.findByIdForUpdate(walletId);
+        if (maybeWallet.isEmpty()) {
+            domainEventPublisher.publish(AGGREGATE_TYPE, event.transactionId().toString(), "TopUpCreditFailed",
+                    new TopUpCreditFailed(event.transactionId(), event.walletId(), "Wallet not found"));
+        } else {
+            Wallet wallet = maybeWallet.get();
+            Money amount = Money.of(event.amount(), wallet.getBalance().currency());
+            wallet.credit(amount);
+            Wallet saved = walletRepository.save(wallet);
+            publishDomainEvents(saved);
+            domainEventPublisher.publish(AGGREGATE_TYPE, event.transactionId().toString(), "TopUpCredited",
+                    new TopUpCredited(event.transactionId(), event.walletId()));
         }
         idempotencyPort.markProcessed(dedupKey);
     }

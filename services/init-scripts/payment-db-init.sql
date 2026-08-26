@@ -1,7 +1,8 @@
 -- linked payment_methods to user
 CREATE TABLE IF NOT EXISTS payment_methods (
-          id                           UUID PRIMARY KEY,
+          id                           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           user_id                      UUID NOT NULL,
+          wallet_id                    UUID,
           type                         VARCHAR(30) NOT NULL,
           provider                     VARCHAR(50) NOT NULL,
           provider_code                VARCHAR(20),
@@ -19,7 +20,7 @@ CREATE TABLE IF NOT EXISTS payment_methods (
 CREATE INDEX idx_payment_methods_user_id ON payment_methods(user_id);
 --
 CREATE TABLE IF NOT EXISTS payment_orders (
-        id                          UUID PRIMARY KEY,
+        id                          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         transaction_id              UUID NOT NULL UNIQUE,
         wallet_id                   UUID NOT NULL,
         type                        VARCHAR(20) NOT NULL,
@@ -42,16 +43,16 @@ CREATE INDEX idx_payment_orders_status ON payment_orders(status);
 CREATE INDEX idx_payment_orders_provider_status ON payment_orders(provider, status);
 CREATE INDEX idx_payment_orders_created_at ON payment_orders(created_at DESC);
 
--- Bảng Outbox
-CREATE TABLE IF NOT EXISTS outbox (
-                        id              UUID PRIMARY KEY,
-                        aggregate_type  VARCHAR(50) NOT NULL,
-                        aggregate_id    UUID NOT NULL,
-                        event_type      VARCHAR(100) NOT NULL,
-                        payload         JSONB NOT NULL,
-                        created_at      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS processed_event (
-                        event_id        UUID PRIMARY KEY,
-                        processed_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+CREATE TABLE IF NOT EXISTS outbox_event (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    aggregate_type   VARCHAR(255) NOT NULL,   -- "transaction"
+    aggregate_id     VARCHAR(255) NOT NULL,   -- transactionId
+    type            VARCHAR(255) NOT NULL,   -- e.g. "TransferRequested"
+    payload         JSONB        NOT NULL,
+    created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
     );
+
+CREATE TABLE IF NOT EXISTS processed_event (
+   event_id        UUID PRIMARY KEY,
+   processed_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);

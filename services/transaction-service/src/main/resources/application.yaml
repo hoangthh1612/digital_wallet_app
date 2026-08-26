@@ -39,6 +39,7 @@ spring:
 ewallet:
   kafka:
     topic-transaction-events: transaction.events
+    topic-payment-events: payment.events
     topic-wallet-events: wallet.events
 
 logging:

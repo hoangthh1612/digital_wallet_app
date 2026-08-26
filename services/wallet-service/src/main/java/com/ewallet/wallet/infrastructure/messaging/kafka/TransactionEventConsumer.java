@@ -1,8 +1,7 @@
 package com.ewallet.wallet.infrastructure.messaging.kafka;
 
-import com.ewallet.wallet.domain.event.CompensateDebitRequested;
-import com.ewallet.wallet.domain.event.CreditRequested;
-import com.ewallet.wallet.domain.event.TransferRequested;
+import com.ewallet.wallet.application.port.in.HandlePaymentSagaUseCase;
+import com.ewallet.wallet.domain.event.*;
 import com.ewallet.wallet.application.port.in.HandleTransferSagaUseCase;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,10 +26,12 @@ public class TransactionEventConsumer {
 
     private final HandleTransferSagaUseCase handleTransferSagaUseCase;
     private final ObjectMapper objectMapper;
+    private final HandlePaymentSagaUseCase handlePaymentSagaUseCase;
 
-    public TransactionEventConsumer(HandleTransferSagaUseCase handleTransferSagaUseCase, ObjectMapper objectMapper) {
+    public TransactionEventConsumer(HandleTransferSagaUseCase handleTransferSagaUseCase, ObjectMapper objectMapper, HandlePaymentSagaUseCase handlePaymentSagaUseCase) {
         this.handleTransferSagaUseCase = handleTransferSagaUseCase;
         this.objectMapper = objectMapper;
+        this.handlePaymentSagaUseCase = handlePaymentSagaUseCase;
     }
 
     @KafkaListener(topics = "${ewallet.kafka.topic-transaction-events}", groupId = "wallet-service")
@@ -38,7 +39,7 @@ public class TransactionEventConsumer {
                            // Debezium's outbox EventRouter SMT copies the outbox "type" column
                            // value onto the Kafka record as an "eventType" header - that's our
                            // routing key, no schema registry required for this demo.
-                           @Header(value = "eventType", required = false) byte[] eventTypeHeader
+                           @Header(value = "event_type", required = false) byte[] eventTypeHeader
 //                           @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key
     ) {
         try {
@@ -53,6 +54,9 @@ public class TransactionEventConsumer {
                         objectMapper.treeToValue(node, TransferRequested.class));
                 case "CreditRequested" -> handleTransferSagaUseCase.handleCreditRequested(
                         objectMapper.treeToValue(node, CreditRequested.class));
+                case "TopUpCreditRequested" -> handlePaymentSagaUseCase.handleTopUpRequested(
+                        objectMapper.treeToValue(node, TopUpCreditRequested.class)
+                );
                 case "CompensateDebitRequested" -> handleTransferSagaUseCase.handleCompensateDebitRequested(
                         objectMapper.treeToValue(node, CompensateDebitRequested.class));
                 default -> log.warn("Unrecognized transaction event type '{}', skipping: {}", eventType, payload);
@@ -74,6 +78,7 @@ public class TransactionEventConsumer {
         if (node.has("fromWalletId") && node.has("toWalletId") && node.has("amount")) return "TransferRequested";
         if (node.has("toWalletId") && node.has("amount")) return "CreditRequested";
         if (node.has("fromWalletId") && node.has("amount")) return "CompensateDebitRequested";
+        if (node.has("walletId")) return "TopUpCreditRequested";
         return "UNKNOWN";
     }
 }

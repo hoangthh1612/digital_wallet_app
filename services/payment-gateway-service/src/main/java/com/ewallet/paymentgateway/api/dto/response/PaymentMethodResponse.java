@@ -16,7 +16,7 @@ public class PaymentMethodResponse {
     public String provider;
     public String accountNumber;
     public String accountHolderName;
-    public String bankCode;
+    public String linkToken;
 
     public static PaymentMethodResponse fromDomain(PaymentMethod domain) {
         return PaymentMethodResponse.builder()
@@ -25,7 +25,7 @@ public class PaymentMethodResponse {
                 .provider(domain.getProvider())
                 .accountNumber(domain.getAccountNumber())
                 .accountHolderName(domain.getAccountHolderName())
-                .bankCode(domain.getBankCode())
+                .linkToken(domain.getLinkToken())
                 .build();
 
     }

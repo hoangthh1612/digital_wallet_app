@@ -96,6 +96,21 @@ public class TransferSagaOrchestrator implements HandleWalletEventUseCase {
         publishDomainEvents(saved); // raises TransactionCompensated
     }
 
+    @Override
+    public void onTopUpCredited(TopUpCredited event) {
+        if (guardDuplicate(event.transactionId(), "top-up-credited")) return;
+
+        Transaction transaction = load(event.transactionId());
+        transaction.markCompleted();
+        Transaction saved = transactionRepository.save(transaction);
+        publishDomainEvents(saved); // raises TransactionCompleted
+    }
+
+    @Override
+    public void onTopUpCreditFailed(TopUpCreditFailed event) {
+
+    }
+
     /** Publishes whatever domain events the aggregate raised during this transition. */
     private void publishDomainEvents(Transaction transaction) {
         for (Object domainEvent : transaction.pullDomainEvents()) {

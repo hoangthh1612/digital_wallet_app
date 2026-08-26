@@ -43,8 +43,8 @@ public class TransactionRepositoryAdapter implements TransactionRepository {
     private TransactionEntity toEntity(Transaction t) {
         TransactionEntity e = new TransactionEntity();
         e.setId(t.getId().value());
-        e.setFromWalletId(t.getFromWalletId().value());
-        e.setToWalletId(t.getToWalletId().value());
+        e.setFromWalletId(t.getFromWalletId() == null ? null : t.getFromWalletId().value());
+        e.setToWalletId(t.getToWalletId() == null ? null : t.getToWalletId().value());
         e.setAmount(t.getAmount().amount());
         e.setCurrency(t.getAmount().currency());
         e.setStatus(t.getStatus().name());

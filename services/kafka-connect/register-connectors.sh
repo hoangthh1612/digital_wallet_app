@@ -25,7 +25,7 @@ while ! curl -fsS "$CONNECT_URL/connectors" >/dev/null 2>&1; do
   sleep 2
 done
 
-for f in connect-wallet-outbox.json connect-transaction-outbox.json; do
+for f in connect-wallet-outbox.json connect-transaction-outbox.json connect-payment-outbox.json; do
   json_path="$SCRIPT_DIR/$f"
   if [ ! -f "$json_path" ]; then
     echo "Missing connector definition: $json_path"

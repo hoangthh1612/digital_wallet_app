@@ -9,7 +9,7 @@ public class PaymentMethod {
     private String provider;
     private String accountNumber;
     private String accountHolderName;
-    private String bankCode;
+    private String linkToken;
     private PaymentMethodStatus status;
 
     public PaymentMethod() {}
@@ -20,7 +20,7 @@ public class PaymentMethod {
         this.provider = provider;
         this.accountNumber = accountNumber;
         this.accountHolderName = accountHolderName;
-        this.bankCode = bankCode;
+        this.linkToken = linkToken;
         this.status = status;
     }
     public PaymentMethodId getId() {
@@ -41,8 +41,8 @@ public class PaymentMethod {
     public String getAccountHolderName() {
         return accountHolderName;
     }
-    public String getBankCode() {
-        return bankCode;
+    public String getLinkToken() {
+        return linkToken;
     }
     public PaymentMethodStatus getStatus() {
         return status;
@@ -53,8 +53,8 @@ public class PaymentMethod {
     public void setAccountHolderName(String accountHolderName) {
         this.accountHolderName = accountHolderName;
     }
-    public void setBankCode(String bankCode) {
-        this.bankCode = bankCode;
+    public void setLinkToken(String linkToken) {
+        this.linkToken = linkToken;
     }
     public void setAccountNumber(String accountNumber) {
         this.accountNumber = accountNumber;

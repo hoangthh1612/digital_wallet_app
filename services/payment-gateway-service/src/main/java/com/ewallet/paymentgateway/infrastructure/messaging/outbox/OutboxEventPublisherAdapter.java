@@ -2,6 +2,8 @@ package com.ewallet.paymentgateway.infrastructure.messaging.outbox;
 
 import com.ewallet.paymentgateway.domain.event.DomainEventPublisher;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 public class OutboxEventPublisherAdapter implements DomainEventPublisher {
 
+    private static final Logger log = LoggerFactory.getLogger(OutboxEventPublisherAdapter.class);
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper;
 
@@ -29,13 +32,16 @@ public class OutboxEventPublisherAdapter implements DomainEventPublisher {
     @Transactional(propagation = Propagation.MANDATORY)
     public void publish(String aggregateType, String aggregateId, String eventType, Object payload) {
         try {
+            log.info("Publishing event {} for aggregate {} of type {}", eventType, aggregateId, aggregateType);
             OutboxEventEntity entity = new OutboxEventEntity();
             entity.setAggregateType(aggregateType);
             entity.setAggregateId(aggregateId);
             entity.setType(eventType);
             entity.setPayload(objectMapper.writeValueAsString(payload));
             outboxEventRepository.save(entity);
+            log.info("Event {} for aggregate {} of type {} published", eventType, aggregateId, aggregateType);
         } catch (Exception e) {
+            log.error("Failed to serialize outbox payload", e);
             throw new IllegalStateException("Failed to serialize outbox payload", e);
         }
     }

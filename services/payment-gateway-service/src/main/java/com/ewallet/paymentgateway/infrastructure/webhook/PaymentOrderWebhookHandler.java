@@ -2,7 +2,7 @@ package com.ewallet.paymentgateway.infrastructure.webhook;
 
 import com.ewallet.paymentgateway.application.port.out.IdempotencyPort;
 import com.ewallet.paymentgateway.domain.event.DomainEventPublisher;
-import com.ewallet.paymentgateway.domain.event.TopUpCompleted;
+import com.ewallet.paymentgateway.domain.event.TopUpApproved;
 import com.ewallet.paymentgateway.domain.event.TopUpFailed;
 import com.ewallet.paymentgateway.domain.event.WithdrawalCompleted;
 import com.ewallet.paymentgateway.domain.event.WithdrawalFailed;
@@ -103,7 +103,7 @@ public class PaymentOrderWebhookHandler implements BankWebhookHandler {
         if (order.getType() == PaymentOrderType.DEPOSIT) {
             if (completed) {
                 domainEventPublisher.publish("PaymentOrder", aggregateId, "TopUpCompleted",
-                        new TopUpCompleted(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
+                        new TopUpApproved(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
                                 order.getCurrency(), order.getExternalTransactionRef()));
             } else {
                 domainEventPublisher.publish("PaymentOrder", aggregateId, "TopUpFailed",

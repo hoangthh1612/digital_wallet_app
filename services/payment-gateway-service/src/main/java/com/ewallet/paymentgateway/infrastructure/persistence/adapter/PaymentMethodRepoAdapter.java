@@ -85,11 +85,13 @@ public class PaymentMethodRepoAdapter implements PaymentMethodRepository {
 
         LinkVerifyRequest request = new LinkVerifyRequest(entity.getProviderLinkId(), otp);
         LinkResponse res = paymentProvider.verifyLink(request);
+
         entity.setStatus(PaymentMethodStatus.ACTIVE.toString());
         entity.setLinkToken(res.linkToken());
         entity.setAccountNumberMasked(res.bankAccountMasked());
         entity.setAccountHolderName(res.ownerName());
         entity.setActivatedAt(Instant.now());
+        jpaRepository.save(entity);
         return ProviderLinkResponse.builder()
                 .paymentMethodId(entity.getId())
                 .accountNumberMasked(entity.getAccountNumberMasked())
@@ -118,6 +120,8 @@ public class PaymentMethodRepoAdapter implements PaymentMethodRepository {
         domain.setProvider(entity.getProvider());
         domain.setAccountHolderName(entity.getAccountHolderName());
         domain.setAccountNumber(entity.getAccountNumberMasked());
+        domain.setStatus(PaymentMethodStatus.valueOf(entity.getStatus()));
+        domain.setLinkToken(entity.getLinkToken());
         return domain;
 
     }

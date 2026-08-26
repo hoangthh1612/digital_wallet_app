@@ -61,8 +61,8 @@ public class PaymentOrderEntity {
     @Column(name = "failure_reason", length = 255)
     private String failureReason;
 
-    @Column(name = "metadata", columnDefinition = "jsonb")
-    private String metadata;
+//    @Column(name = "metadata", columnDefinition = "jsonb")
+//    private String metadata;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

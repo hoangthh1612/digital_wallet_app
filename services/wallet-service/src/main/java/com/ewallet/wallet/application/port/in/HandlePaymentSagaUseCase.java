@@ -1,6 +1,7 @@
 package com.ewallet.wallet.application.port.in;
 
 import com.ewallet.wallet.domain.event.DepositApproved;
+import com.ewallet.wallet.domain.event.TopUpCreditRequested;
 import com.ewallet.wallet.domain.event.WithdrawalCompensationRequested;
 import com.ewallet.wallet.domain.event.WithdrawalRequested;
 
@@ -18,6 +19,8 @@ public interface HandlePaymentSagaUseCase {
     /** Attempts to reserve (debit) funds for an external withdrawal, exactly like the transfer SAGA's
      *  source-debit step - the external payout is only ever attempted by payment-service afterwards. */
     void handleWithdrawalRequested(WithdrawalRequested event);
+
+    void handleTopUpRequested(TopUpCreditRequested event);
 
     /** Compensating transaction: refunds a wallet after payment-service's external payout was declined. */
     void handleWithdrawalCompensationRequested(WithdrawalCompensationRequested event);

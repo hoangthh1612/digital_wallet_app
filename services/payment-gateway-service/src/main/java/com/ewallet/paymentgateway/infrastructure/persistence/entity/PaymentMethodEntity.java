@@ -27,6 +27,9 @@ public class PaymentMethodEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
+    @Column(name = "wallet_id")
+    private UUID walletId;
+
     @Column(nullable = false, length = 30)
     private String type;
 

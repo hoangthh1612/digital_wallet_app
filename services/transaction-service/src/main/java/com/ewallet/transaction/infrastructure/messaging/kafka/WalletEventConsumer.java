@@ -1,6 +1,7 @@
 package com.ewallet.transaction.infrastructure.messaging.kafka;
 
 import com.ewallet.transaction.application.port.in.HandleWalletEventUseCase;
+import com.ewallet.transaction.application.port.in.HandleWithdrawalPaymentUseCase;
 import com.ewallet.transaction.domain.event.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,10 +25,12 @@ public class WalletEventConsumer {
     private static final Logger log = LoggerFactory.getLogger(WalletEventConsumer.class);
 
     private final HandleWalletEventUseCase handleWalletEventUseCase;
+    private final HandleWithdrawalPaymentUseCase handleWithdrawalPaymentUseCase;
     private final ObjectMapper objectMapper;
 
-    public WalletEventConsumer(HandleWalletEventUseCase handleWalletEventUseCase, ObjectMapper objectMapper) {
+    public WalletEventConsumer(HandleWalletEventUseCase handleWalletEventUseCase, HandleWithdrawalPaymentUseCase handleWithdrawalPaymentUseCase, ObjectMapper objectMapper) {
         this.handleWalletEventUseCase = handleWalletEventUseCase;
+        this.handleWithdrawalPaymentUseCase = handleWithdrawalPaymentUseCase;
         this.objectMapper = objectMapper;
     }
 
@@ -58,6 +61,12 @@ public class WalletEventConsumer {
                 );
                 case "TopUpCreditFailed" -> handleWalletEventUseCase.onTopUpCreditFailed(
                         objectMapper.treeToValue(node, TopUpCreditFailed.class)
+                );
+                case "WithdrawalDebited" -> handleWithdrawalPaymentUseCase.onWithdrawalDebited(
+                        objectMapper.treeToValue(node, WithdrawalDebited.class)
+                );
+                case "WithdrawalDebitFailed" -> handleWithdrawalPaymentUseCase.onWithdrawalDebitFailed(
+                        objectMapper.treeToValue(node, WithdrawalDebitFailed.class)
                 );
                 default -> log.warn("Unrecognized wallet event type '{}', skipping: {}", eventType, payload);
             }

@@ -1,5 +1,6 @@
 package com.ewallet.transaction.application.usecase;
 
+import com.ewallet.transaction.api.dto.request.WithdrawalRequest;
 import com.ewallet.transaction.application.port.in.GetTransactionUseCase;
 import com.ewallet.transaction.application.port.in.InitiateTopUpUseCase;
 import com.ewallet.transaction.application.port.in.InitiateTransferUseCase;
@@ -7,6 +8,7 @@ import com.ewallet.transaction.application.port.in.InitiateWithdrawalUseCase;
 import com.ewallet.transaction.domain.event.DomainEventPublisher;
 import com.ewallet.transaction.domain.event.TopUpRequested;
 import com.ewallet.transaction.domain.event.TransferRequested;
+import com.ewallet.transaction.domain.event.WithdrawalRequested;
 import com.ewallet.transaction.domain.exception.TransactionNotFoundException;
 import com.ewallet.transaction.domain.model.Money;
 import com.ewallet.transaction.domain.model.Transaction;
@@ -71,7 +73,7 @@ public class TransactionService implements InitiateTransferUseCase, GetTransacti
         Transaction saved = transactionRepository.save(transaction);
         publishDomainEvents(saved);
         domainEventPublisher.publish(AGGREGATE_TYPE, saved.getId().value().toString(), "WithdrawalRequested",
-                new TopUpRequested(saved.getId().value(), walletId, paymentMethodId, amount, currency));
+                new WithdrawalRequested(saved.getId().value(), walletId, paymentMethodId, amount, currency));
         return saved;
     }
 

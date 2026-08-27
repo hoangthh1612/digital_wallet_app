@@ -2,7 +2,7 @@
 
 A payment-transfer platform with microservice architecture, each following
 **domain-driven design** (`api` / `domain` / `application` / `infrastructure`), coordinated through a
-**choreography-based SAGA** implemented with the **transactional outbox pattern**
+**orchestration-based SAGA** implemented with the **transactional outbox pattern**
 (Postgres → Debezium → Kafka Connect → Kafka), with **Redis** used for
 consumer idempotency and a wallet-balance read cache.
 
@@ -42,7 +42,7 @@ decoupled from application code, so publishing can never "fail silently."
 Debezium's `EventRouter` single-message-transform converts each outbox row
 into a normal Kafka record:
 - Kafka **topic** = `<aggregatetype column>.events` (`wallet.events`, `transaction.events`, `payment.events`)
-- Kafka **key**   = `aggregateid` column (the saga's correlation id — `transactionId` or `paymentId` — guarantees ordering per saga instance via partitioning)
+- Kafka **key**   = `aggregateid` column (the saga's correlation id — `transactionId` or `paymentMethodId` — guarantees ordering per saga instance via partitioning)
 - Kafka **header** `eventType` = the outbox `type` column
 - Kafka **value**  = the outbox `payload` JSON column
 
@@ -182,32 +182,48 @@ Client → POST /api/v1/transactions/withdrawal
       └──────────┬────────────┘  outbox → transaction.events  └───────────┬───────────┘  
                                                                           │                                                                                                
                                                    ┌──────────────────────┴─────────────────────┐
-                                                   ▼ WithdrawalDebited        ▼ WithdrawalDebitFailed
-                                                outbox → wallet.events       outbox → wallet.events
-                                                   │                                │
-                                                   ▼                                ▼
-                                       ┌──────────────────────┐          ┌──────────────────────┐
-                                       │ transaction-service  │          │ transaction-service  │
-                                       │ status=PROCESSING    │          │ status=FAILED (end)  │
-                                       └──────────────────────┘          └──────────────────────┘
-                                                └──────────┬────────────┘
-                                                   ┌───────┴────────────────┐
-                                                   ▼ approved                 ▼ declined
-                                                status=COMPLETED ✅          status=COMPENSATING
-                                                                              outbox: WithdrawalCompensationRequested
-                                                                                  │ (payment.events)
-                                                                                  ▼
-                                                                       ┌──────────────────────┐
-                                                                       │ wallet-service         │
-                                                                       │ refund wallet          │
-                                                                       └──────────┬────────────┘
-                                                                                  ▼ WithdrawalCompensated
-                                                                       outbox → wallet.events
-                                                                                  ▼
-                                                                       ┌──────────────────────┐
-                                                                       │ payment-service        │
-                                                                       │ status=COMPENSATED ❌  │
-                                                                       └──────────────────────┘
+                                                   ▼ WithdrawalDebited                          ▼ WithdrawalDebitFailed
+                                                outbox → wallet.events                          outbox → wallet.events
+                                                   │                                            │
+                                                   ▼                                            ▼
+                                       ┌──────────────────────┐                       ┌──────────────────────┐
+                                       │ transaction-service  │                       │ transaction-service  │
+                                       │ status=SOURCE_DEBITED│                       │ status=FAILED (end)  │
+                                       └──────────────────────┘                       └──────────────────────┘
+                                                   ▼ WithdrawalCreditRequested
+                                                   outbox → transaction.events 
+                                                   │
+                                                   ▼ 
+                                       ┌──────────────────────┐   (in-process, synchronous)   ┌────────────────────┐  
+                                       │   payment-gateway    │─────────────────────────────▶ │   external gateway │
+                                       │   credit external    │◀───────────────────────────── │  credit confirmed  │
+                                       └──────────────────────┘      approved / declined      └────────────────────┘                      
+                              ┌──────────────────────┴───────────────────┐
+                              ▼ approved                                 ▼ declined
+                             WithdrawalCredited                           WithdrawalCreditFailed          
+                             outbox → payment.events                       outbox → payment.events
+                              │                                          │ 
+                              ▼                                          ▼
+                   ┌──────────────────────┐                    ┌──────────────────────┐                    
+                   │  transaction-service │                    │  transaction-service │                         
+                   │  status=COMPLETED ✅ │                    │  status=COMPENSAING  │                  
+                   └──────────────────────┘                    └──────────────────────┘                     
+                                                                        ▼ WithdrawalCompensationRequested 
+                                                                       outbox → (payment.events) 
+                                                                        │ 
+                                                                        ▼
+                                                             ┌──────────────────────┐
+                                                             │   wallet-service     │
+                                                             │   refund wallet      │
+                                                             └──────────┬───────────┘
+                                                                        ▼ WithdrawalCompensated
+                                                                        outbox → wallet.events
+                                                                        │
+                                                                        ▼
+                                                             ┌──────────────────────┐
+                                                             │ transaction-service  │
+                                                             │ status=COMPENSATED ❌│
+                                                             └──────────────────────┘
 ```
 
 Payment state machine (`payment-service/domain/model/PaymentStatus.java`):

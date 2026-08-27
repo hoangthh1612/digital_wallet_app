@@ -67,7 +67,7 @@ public class PaymentSagaHandler implements HandlePaymentSagaUseCase {
     /** Step 1 of the withdrawal SAGA: attempt to reserve (debit) funds - mirrors handleTransferRequested. */
     @Override
     public void handleWithdrawalRequested(WithdrawalRequested event) {
-        UUID dedupKey = dedupKeyFor(event.paymentId(), "withdrawal-requested");
+        UUID dedupKey = dedupKeyFor(event.transactionId(), "withdrawal-requested");
         if (idempotencyPort.isDuplicate(dedupKey)) {
             return;
         }
@@ -76,7 +76,7 @@ public class PaymentSagaHandler implements HandlePaymentSagaUseCase {
         Optional<Wallet> maybeWallet = walletRepository.findByIdForUpdate(walletId);
 
         if (maybeWallet.isEmpty()) {
-            publishDebitFailed(event.paymentId(), event.walletId(), "Wallet not found");
+            publishDebitFailed(event.transactionId(), event.paymentMethodId(), event.walletId(), "Wallet not found");
             idempotencyPort.markProcessed(dedupKey);
             return;
         }
@@ -85,7 +85,7 @@ public class PaymentSagaHandler implements HandlePaymentSagaUseCase {
         Money amount = Money.of(event.amount(), wallet.getBalance().currency());
 
         if (!wallet.hasSufficientBalance(amount)) {
-            publishDebitFailed(event.paymentId(), event.walletId(), "Insufficient balance");
+            publishDebitFailed(event.transactionId(), event.paymentMethodId(), event.walletId(), "Insufficient balance");
             idempotencyPort.markProcessed(dedupKey);
             return;
         }
@@ -94,10 +94,10 @@ public class PaymentSagaHandler implements HandlePaymentSagaUseCase {
             wallet.debit(amount);
             Wallet saved = walletRepository.save(wallet);
             publishDomainEvents(saved);
-            domainEventPublisher.publish(AGGREGATE_TYPE, event.paymentId().toString(), "WithdrawalDebited",
-                    new WithdrawalDebited(event.paymentId(), event.walletId(), event.amount()));
+            domainEventPublisher.publish(AGGREGATE_TYPE, event.paymentMethodId().toString(), "WithdrawalDebited",
+                    new WithdrawalDebited(event.transactionId(), event.walletId(),event.paymentMethodId(), event.amount()));
         } catch (IllegalStateException ex) {
-            publishDebitFailed(event.paymentId(), event.walletId(), ex.getMessage());
+            publishDebitFailed(event.transactionId(), event.paymentMethodId(), event.walletId(), ex.getMessage());
         }
         idempotencyPort.markProcessed(dedupKey);
     }
@@ -157,9 +157,9 @@ public class PaymentSagaHandler implements HandlePaymentSagaUseCase {
         }
     }
 
-    private void publishDebitFailed(UUID paymentId, UUID walletId, String reason) {
+    private void publishDebitFailed( UUID transactionId, UUID paymentId, UUID walletId, String reason) {
         domainEventPublisher.publish(AGGREGATE_TYPE, paymentId.toString(), "WithdrawalDebitFailed",
-                new WithdrawalDebitFailed(paymentId, walletId, reason));
+                new WithdrawalDebitFailed(transactionId, paymentId, walletId, reason));
     }
 
     private UUID dedupKeyFor(UUID paymentId, String step) {

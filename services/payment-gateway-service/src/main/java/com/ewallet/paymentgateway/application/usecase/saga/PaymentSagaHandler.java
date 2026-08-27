@@ -83,7 +83,7 @@ public class PaymentSagaHandler implements HandleTopUpSagaUseCase, HandleWithdra
 
     @Override
     @Transactional
-    public void handleWithdrawalRequested(WithdrawalRequested event) {
+    public void handleWithdrawalCreditRequested(WithdrawalCreditRequested event) {
         if (idempotencyPort.isDuplicate(event.transactionId())) {
             log.info("WithdrawalRequested {} da duoc xu ly truoc do, bo qua (idempotent)", event.transactionId());
             return;
@@ -101,7 +101,7 @@ public class PaymentSagaHandler implements HandleTopUpSagaUseCase, HandleWithdra
 
         PaymentProvider provider = paymentProviderFactory.getProvider(paymentMethod.getProvider());
         ProviderPaymentResult result = provider.withdraw(new ProviderWithdrawRequest(
-                event.transactionId(), event.amount(), event.currency(), paymentMethod.getAccountNumber()));
+                event.transactionId(), event.amount(), event.currency(), paymentMethod.getLinkToken()));
 
         applyProviderResult(order, result);
         paymentOrderRepository.save(order);
@@ -147,13 +147,11 @@ public class PaymentSagaHandler implements HandleTopUpSagaUseCase, HandleWithdra
             }
         } else {
             if (success) {
-                domainEventPublisher.publish("payment", aggregateId, "WithdrawalCompleted",
-                        new WithdrawalCompleted(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
-                                order.getCurrency(), order.getExternalTransactionRef()));
+                domainEventPublisher.publish("payment", aggregateId, "WithdrawalCredited",
+                        new WithdrawalCredited(order.getTransactionId(), order.getWalletId().value(), order.getExternalTransactionRef()));
             } else {
                 domainEventPublisher.publish("payment", aggregateId, "WithdrawalFailed",
-                        new WithdrawalFailed(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
-                                order.getCurrency(), order.getFailureReason()));
+                        new WithdrawalCreditFailed(order.getTransactionId(), order.getWalletId().value(), order.getFailureReason()));
             }
         }
     }

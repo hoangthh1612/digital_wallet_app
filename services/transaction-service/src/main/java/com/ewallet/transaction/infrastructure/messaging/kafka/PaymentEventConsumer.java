@@ -2,6 +2,7 @@ package com.ewallet.transaction.infrastructure.messaging.kafka;
 
 import com.ewallet.transaction.application.port.in.HandlePaymentEventUseCase;
 import com.ewallet.transaction.application.port.in.HandleWalletEventUseCase;
+import com.ewallet.transaction.application.port.in.HandleWithdrawalPaymentUseCase;
 import com.ewallet.transaction.domain.event.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -19,11 +20,13 @@ public class PaymentEventConsumer {
 
     private final HandleWalletEventUseCase handleWalletEventUseCase;
     private final HandlePaymentEventUseCase handlePaymentEventUseCase;
+    private final HandleWithdrawalPaymentUseCase handleWithdrawalPaymentUseCase;
     private final ObjectMapper objectMapper;
 
-    public PaymentEventConsumer(HandleWalletEventUseCase handleWalletEventUseCase, HandlePaymentEventUseCase handlePaymentEventUseCase, ObjectMapper objectMapper) {
+    public PaymentEventConsumer(HandleWalletEventUseCase handleWalletEventUseCase, HandlePaymentEventUseCase handlePaymentEventUseCase, HandleWithdrawalPaymentUseCase handleWithdrawalPaymentUseCase, ObjectMapper objectMapper) {
         this.handleWalletEventUseCase = handleWalletEventUseCase;
         this.handlePaymentEventUseCase = handlePaymentEventUseCase;
+        this.handleWithdrawalPaymentUseCase = handleWithdrawalPaymentUseCase;
         this.objectMapper = objectMapper;
     }
 
@@ -42,8 +45,12 @@ public class PaymentEventConsumer {
                         objectMapper.treeToValue(node, TopUpApproved.class));
                 case "TopUpFailed" -> handlePaymentEventUseCase.onTopUpFailed(
                         objectMapper.treeToValue(node, TopUpFailed.class));
-                case "TopUpCredited" -> handleWalletEventUseCase.onDestinationCredited(objectMapper.treeToValue(node, DestinationCredited.class));
-                case "TopUpCreditFailed" -> handleWalletEventUseCase.onDestinationCreditFailed(objectMapper.treeToValue(node, DestinationCreditFailed.class));
+                case "WithdrawalCredited" -> handleWithdrawalPaymentUseCase.onWithdrawalCredited(
+                        objectMapper.treeToValue(node, WithdrawalCredited.class)
+                );
+                case "WithdrawalCreditFailed" -> handleWithdrawalPaymentUseCase.onWithdrawalCreditFailed(
+                        objectMapper.treeToValue(node, WithdrawalCreditFailed.class)
+                );
                 case "DebitCompensated" -> handleWalletEventUseCase.onDebitCompensated(
                         objectMapper.treeToValue(node, DebitCompensated.class));
                 default -> log.warn("Unrecognized wallet event type '{}', skipping: {}", eventType, payload);

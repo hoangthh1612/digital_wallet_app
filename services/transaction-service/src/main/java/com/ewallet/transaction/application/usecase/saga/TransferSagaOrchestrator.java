@@ -108,7 +108,10 @@ public class TransferSagaOrchestrator implements HandleWalletEventUseCase {
 
     @Override
     public void onTopUpCreditFailed(TopUpCreditFailed event) {
-
+        Transaction transaction = load(event.transactionId());
+        transaction.markFailed(event.reason());
+        Transaction saved = transactionRepository.save(transaction);
+        publishDomainEvents(saved);
     }
 
     /** Publishes whatever domain events the aggregate raised during this transition. */

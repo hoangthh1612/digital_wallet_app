@@ -3,7 +3,7 @@ package com.ewallet.paymentgateway.infrastructure.messaging.kafka;
 import com.ewallet.paymentgateway.application.port.in.HandleTopUpSagaUseCase;
 import com.ewallet.paymentgateway.application.port.in.HandleWithdrawalSagaUseCase;
 import com.ewallet.paymentgateway.domain.event.TopUpRequested;
-import com.ewallet.paymentgateway.domain.event.WithdrawalRequested;
+import com.ewallet.paymentgateway.domain.event.WithdrawalCreditRequested;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -35,9 +35,9 @@ public class TransactionEventPublisher {
                     TopUpRequested event = objectMapper.treeToValue(node, TopUpRequested.class);
                     topUpSagaUseCase.handleTopUpRequested(event);
                 }
-                case "WithdrawalRequested" -> {
-                    WithdrawalRequested event = objectMapper.treeToValue(node, WithdrawalRequested.class);
-                    withdrawalSagaUseCase.handleWithdrawalRequested(event);
+                case "WithdrawalCreditRequested" -> {
+                    WithdrawalCreditRequested event = objectMapper.treeToValue(node, WithdrawalCreditRequested.class);
+                    withdrawalSagaUseCase.handleWithdrawalCreditRequested(event);
                 }
                 default -> log.debug("Bo qua event_type khong lien quan den payment-gateway: {}", eventType);
             }

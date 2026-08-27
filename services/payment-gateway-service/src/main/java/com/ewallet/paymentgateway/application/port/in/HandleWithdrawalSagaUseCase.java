@@ -1,7 +1,7 @@
 package com.ewallet.paymentgateway.application.port.in;
 
-import com.ewallet.paymentgateway.domain.event.WithdrawalRequested;
+import com.ewallet.paymentgateway.domain.event.WithdrawalCreditRequested;
 
 public interface HandleWithdrawalSagaUseCase {
-    void handleWithdrawalRequested(WithdrawalRequested event);
+    void handleWithdrawalCreditRequested(WithdrawalCreditRequested event);
 }

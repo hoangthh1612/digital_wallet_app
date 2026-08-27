@@ -40,7 +40,6 @@ public class TransactionEventConsumer {
                            // value onto the Kafka record as an "eventType" header - that's our
                            // routing key, no schema registry required for this demo.
                            @Header(value = "event_type", required = false) byte[] eventTypeHeader
-//                           @Header(value = KafkaHeaders.RECEIVED_KEY, required = false) String key
     ) {
         try {
             log.info("Received transaction.events message: {}", payload);
@@ -57,9 +56,12 @@ public class TransactionEventConsumer {
                 case "TopUpCreditRequested" -> handlePaymentSagaUseCase.handleTopUpRequested(
                         objectMapper.treeToValue(node, TopUpCreditRequested.class)
                 );
+                case "WithdrawalRequested" -> handlePaymentSagaUseCase.handleWithdrawalRequested(
+                        objectMapper.treeToValue(node, WithdrawalRequested.class)
+                );
                 case "CompensateDebitRequested" -> handleTransferSagaUseCase.handleCompensateDebitRequested(
                         objectMapper.treeToValue(node, CompensateDebitRequested.class));
-                default -> log.warn("Unrecognized transaction event type '{}', skipping: {}", eventType, payload);
+                default -> log.info("Unrecognized transaction event type '{}', skipping: {}", eventType, payload);
             }
         } catch (Exception e) {
             // In production route to a dead-letter topic via a

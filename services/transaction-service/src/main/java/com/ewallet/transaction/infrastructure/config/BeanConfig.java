@@ -4,6 +4,7 @@ import com.ewallet.transaction.application.port.out.IdempotencyPort;
 import com.ewallet.transaction.application.usecase.TransactionService;
 import com.ewallet.transaction.application.usecase.saga.TopUpSagaOrchestrator;
 import com.ewallet.transaction.application.usecase.saga.TransferSagaOrchestrator;
+import com.ewallet.transaction.application.usecase.saga.WithdrawalSagaOrchestrator;
 import com.ewallet.transaction.domain.event.*;
 import com.ewallet.transaction.domain.repository.TransactionRepository;
 import org.springframework.context.annotation.Bean;
@@ -31,6 +32,11 @@ public class BeanConfig {
                                                                      DomainEventPublisher domainEventPublisher
                                                                      ) {
         return new TransactionalPaymentSagaOrchestrator(idempotencyPort,transactionRepository, domainEventPublisher);
+    }
+    @Bean
+    public TransactionalPaymentWithdrawalSagaOrchestrator withdrawalSagaOrchestrator(IdempotencyPort idempotencyPort,TransactionRepository transactionRepository,
+                                                                                     DomainEventPublisher domainEventPublisher) {
+        return new TransactionalPaymentWithdrawalSagaOrchestrator(idempotencyPort,transactionRepository, domainEventPublisher);
     }
 
     /** Adds @Transactional so "create transaction row" + "insert outbox row" commit atomically. */
@@ -114,5 +120,25 @@ public class BeanConfig {
         @Transactional
         public void onTopUpFailed(TopUpFailed event) { super.onTopUpFailed(event); }
 
+    }
+
+    public static class TransactionalPaymentWithdrawalSagaOrchestrator extends WithdrawalSagaOrchestrator {
+        public TransactionalPaymentWithdrawalSagaOrchestrator(IdempotencyPort idempotencyPort,TransactionRepository transactionRepository,
+                                             DomainEventPublisher domainEventPublisher
+                                             ) {
+            super(idempotencyPort,transactionRepository, domainEventPublisher);
+        }
+        @Override
+        @Transactional
+        public void onWithdrawalCredited(WithdrawalCredited event) { super.onWithdrawalCredited(event); }
+        @Override
+        @Transactional
+        public void onWithdrawalCreditFailed(WithdrawalCreditFailed event) { super.onWithdrawalCreditFailed(event); }
+        @Override
+        @Transactional
+        public void onWithdrawalDebited(WithdrawalDebited event) { super.onWithdrawalDebited(event); }
+        @Override
+        @Transactional
+        public void onWithdrawalDebitFailed(WithdrawalDebitFailed event) { super.onWithdrawalDebitFailed(event); }
     }
 }

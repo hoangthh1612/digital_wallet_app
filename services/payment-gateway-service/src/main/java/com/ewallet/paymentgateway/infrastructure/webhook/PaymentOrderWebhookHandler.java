@@ -4,8 +4,8 @@ import com.ewallet.paymentgateway.application.port.out.IdempotencyPort;
 import com.ewallet.paymentgateway.domain.event.DomainEventPublisher;
 import com.ewallet.paymentgateway.domain.event.TopUpApproved;
 import com.ewallet.paymentgateway.domain.event.TopUpFailed;
-import com.ewallet.paymentgateway.domain.event.WithdrawalCompleted;
-import com.ewallet.paymentgateway.domain.event.WithdrawalFailed;
+import com.ewallet.paymentgateway.domain.event.WithdrawalCredited;
+import com.ewallet.paymentgateway.domain.event.WithdrawalCreditFailed;
 import com.ewallet.paymentgateway.domain.model.PaymentOrder;
 import com.ewallet.paymentgateway.domain.model.PaymentOrderStatus;
 import com.ewallet.paymentgateway.domain.model.PaymentOrderType;
@@ -113,12 +113,10 @@ public class PaymentOrderWebhookHandler implements BankWebhookHandler {
         } else {
             if (completed) {
                 domainEventPublisher.publish("PaymentOrder", aggregateId, "WithdrawalCompleted",
-                        new WithdrawalCompleted(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
-                                order.getCurrency(), order.getExternalTransactionRef()));
+                        new WithdrawalCredited(order.getTransactionId(), order.getWalletId().value(), order.getExternalTransactionRef()));
             } else {
                 domainEventPublisher.publish("PaymentOrder", aggregateId, "WithdrawalFailed",
-                        new WithdrawalFailed(order.getTransactionId(), order.getWalletId().value(), order.getAmount(),
-                                order.getCurrency(), order.getFailureReason()));
+                        new WithdrawalCreditFailed(order.getTransactionId(), order.getWalletId().value(), order.getFailureReason()));
             }
         }
     }
